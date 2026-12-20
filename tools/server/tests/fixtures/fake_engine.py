@@ -30,7 +30,7 @@ def main():
     print("fake engine stderr line", file=sys.stderr, flush=True)
 
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *a):  # keep the test output quiet
+        def log_message(self, format, *args):  # keep the test output quiet
             pass
 
         def _send(self, code, body):

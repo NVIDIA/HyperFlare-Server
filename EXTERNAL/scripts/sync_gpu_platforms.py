@@ -27,9 +27,13 @@ def parse(path):
     src = open(path, encoding="utf8").read()
     arrays = {m.group(1): [int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", m.group(2))]
               for m in re.finditer(r"pub const (\w+_DEVICES): \[u32; \d+\] = \[(.*?)\];", src, re.S)}
-    plat = re.search(r"PLATFORMS: \[&str; \d+\] = \[(.*?)\];", src, re.S).group(1)
+    m_plat = re.search(r"PLATFORMS: \[&str; \d+\] = \[(.*?)\];", src, re.S)
+    assert m_plat is not None, "PLATFORMS table not found"
+    plat = m_plat.group(1)
     names = re.findall(r'"(\w+)"', plat)
-    table = re.search(r"const PCI_PLATFORMS.*?= &\[(.*?)\n\];", src, re.S).group(1)
+    m_table = re.search(r"const PCI_PLATFORMS.*?= &\[(.*?)\n\];", src, re.S)
+    assert m_table is not None, "PCI_PLATFORMS table not found"
+    table = m_table.group(1)
     pci = {n: arrays[a] for n, a in re.findall(r'\("(\w+)", &(\w+)\)', table)}
     out = {}
     for n in names:  # PLATFORMS order; ga10b has no PCI id (matched by SM only)

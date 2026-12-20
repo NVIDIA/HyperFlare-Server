@@ -8,7 +8,7 @@ Needs a build with HTTPS (LLAMA_OPENSSL=ON, LLAMA_BUILD_LIBRESSL=ON or LLAMA_BUI
 internet access: it downloads ggml-org/gemma-3-270m-GGUF:Q8_0 (about 300 MB) into a temp cache.
 Also starts the fake external engine from tools/server/tests/fixtures/fake_engine.py.
 """
-import json, os, signal, subprocess, sys, tempfile, threading, time, urllib.request, urllib.error
+import json, os, signal, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, urllib.error
 
 BIN = sys.argv[1]
 FAKE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "server", "tests", "fixtures", "fake_engine.py")
@@ -137,8 +137,8 @@ try:
     check("GGUF reaches loaded", wait_status(HF_MODEL, {"loaded"}, 120) == "loaded")
     s, b = req("POST", "/v1/chat/completions", {"model": HF_MODEL, "messages": [{"role": "user", "content": "hi"}], "max_tokens": 8})
     check("chat on GGUF 200", s == 200 and b.get("choices"), (s, b))
-    s, b = req("GET", "/props?model=" + urllib.request.quote(HF_MODEL, safe="")); check("GET /props?model= proxied to child", s == 200 and "default_generation_settings" in b, (s, str(b)[:200]))
-    q = urllib.request.quote(HF_MODEL, safe="")
+    s, b = req("GET", "/props?model=" + urllib.parse.quote(HF_MODEL, safe="")); check("GET /props?model= proxied to child", s == 200 and "default_generation_settings" in b, (s, str(b)[:200]))
+    q = urllib.parse.quote(HF_MODEL, safe="")
     s, b = req("POST", "/models/unload?wait=1", {"model": HF_MODEL}); check("unload GGUF wait=1", s == 200, (s, b))
     check("GGUF unloaded after unload", get_model(HF_MODEL)["status"]["value"] in ("unloaded", "downloaded"), get_model(HF_MODEL))
     req("POST", "/models/load", {"model": HF_MODEL}); wait_status(HF_MODEL, {"loaded"}, 120)

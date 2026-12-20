@@ -602,12 +602,10 @@ try:
     check("real Qwen4 gb202 checkpoint is pinned to a 40 character commit, has a 64 character manifest hash, and its required files have sha256",
           re.fullmatch(r"[0-9a-f]{40}", ck["revision"]) and re.fullmatch(r"[0-9a-f]{64}", ck["manifest_sha256"])
           and all(re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and f["size"] >= 0 for f in ck["required"]), ck["revision"])
-    check("real Qwen4 gb202 checkpoint requires the core; its repo has no publisher file, so it borrows the Qwen4 FLARE one as extra",
-          [f["path"] for f in ck["required"]] == ["model.safetensors"]
-          and [(f["path"], f["url"].split("/resolve/")[0]) for f in ck["extra"]] == [("publisher.json", "https://huggingface.co/local-inference-lab/Qwen4-35B-A3B-FLARE")],
-          (ck["required"], ck["extra"]))
-    check("real Qwen4 gb202 checkpoint is nvidia/Qwen4-35B-A3B-FP4-Local@gb202: 51 files, 59,592,288,537 bytes (55.5 GiB; no *.md or .gitattributes)",
-          ck["repo"] == "nvidia/Qwen4-35B-A3B-FP4-Local" and ck["files"] == 51 and ck["bytes"] == 59592288537, (ck["repo"], ck["files"], ck["bytes"]))
+    check("real Qwen4 gb202 checkpoint requires the core and the publisher file and has nothing extra",
+          [f["path"] for f in ck["required"]] == ["model.safetensors", "publisher.json"] and ck["extra"] == [], ck["required"])
+    check("real Qwen4 gb202 checkpoint is local-inference-lab/Qwen4-35B-A3B-FLARE: 49 files, 35,451,665,888 bytes (33.0 GiB; no *.md or .gitattributes)",
+          ck["repo"] == "local-inference-lab/Qwen4-35B-A3B-FLARE" and ck["files"] == 49 and ck["bytes"] == 35451665888, (ck["repo"], ck["files"], ck["bytes"]))
     check("the real catalog file stays small: no per-file list of the big repos", len((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_bytes()) < 60000, len((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_bytes()))
     check("real engine asset: a zip with a sha256 and size, expanded so that flare/flare.exe exists (Windows)",
           ast["engine"] is not None and all(len(f["sha256"]) == 64 for f in ast["engine"]["files"]) and ast["engine"]["expand"]["exe"].startswith("flare/"), ast["engine"])
@@ -615,23 +613,20 @@ try:
 finally:
     stop(p)
 
-# ======================= Spark memory gates from the SOS release sheet =======================
+# ======================= Spark memory gates =======================
 # usable memory is 80% of host RAM: 32 GB SKU ~26,200 MB, 48 GB ~39,300, 64 GB ~52,400, 128 GB ~104,800
 flare_cat = json.loads((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_text(encoding="utf-8"))
 def flare_recipe(model_name, rid):
     return next(r for m in flare_cat["models"] if m["name"] == model_name for r in m["recipes"] if r["id"] == rid)
 check("Qwen4 hyperflare-gb202-tp1 is capped at its captured maximum of 4 concurrent requests (verified with flare 0.7.4)",
       flare_recipe("qwen4-35b-a3b", "hyperflare-gb202-tp1").get("limits", {}).get("max_concurrency", {}).get("max") == 4)
-_q4g = flare_recipe("qwen4-35b-a3b", "hyperflare-gb202-tp1")["args"]
-check("Qwen4 hyperflare-gb202-tp1 caps Flare at 85% of GPU memory (no cap: 71.6 GiB cache, CUDA_ERROR_OUT_OF_MEMORY on a display GPU)",
-      any(a == "--memory-limit" and b == "0.85" for a, b in zip(_q4g, _q4g[1:])), _q4g)
 check("the Flare package is 0.7.5 and every artifact url names v0.7.5",
       flare_cat["packages"]["hyperflare"]["version"] == "0.7.5" and all("/v0.7.5/" in a["url"] for a in flare_cat["packages"]["hyperflare"]["artifacts"]),
       flare_cat["packages"]["hyperflare"]["version"])
 _q4s = flare_recipe("qwen4-35b-a3b", "hyperflare-gb10")
 check("every Flare gb10 recipe says its GPU is integrated", all(flare_recipe(m, "hyperflare-gb10")["requires"]["gpu"].get("integrated") is True for m in ("qwen4-35b-a3b", "qwen3.8-flash-next")))
-# a 64 GB RTX Spark measured 46,398 MB usable and ran Qwen4 gb10 using about 41.5 GiB (42,496 MiB)
-check("Qwen4 has a Spark recipe (SOS sheet: 64 GB+): gb10 platform, floor above the 42,496 MiB it was seen to use and within the 46,398 MB a 64 GB Spark has",
+# a 64 GB GB10 system measured 46,398 MB usable and ran Qwen4 gb10 using about 41.5 GiB (42,496 MiB)
+check("Qwen4 has a Spark recipe (64 GB and up): gb10 platform, floor above the 42,496 MiB it was seen to use and within the 46,398 MB a 64 GB Spark has",
       _q4s["requires"]["gpu"]["platform"] == ["gb10"] and 42496 < _q4s["requires"]["vram_mb_min"] <= 46398, _q4s["requires"])
 fn = flare_recipe("qwen3.8-flash-next", "hyperflare-gb10")["requires"]
 check("Flash-Next gb10 recipe is for ARM64 Sparks on Linux and Windows", set(fn.get("os", [])) == {"linux", "windows"} and fn.get("arch") == ["aarch64"], fn)

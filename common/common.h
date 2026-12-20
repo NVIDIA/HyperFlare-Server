@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 // Various helper functions and utilities
 
 #pragma once
@@ -732,6 +740,8 @@ struct common_params {
     int models_max = 4;                 // maximum number of models to load simultaneously
     int models_memory_margin = 0;       // MiB of device memory to keep free when loading models (0 = no memory accounting)
     bool models_autoload = true;        // automatically load models when requested via the router server
+    std::vector<std::string> models_catalog; // router: catalog JSON files, later files win
+    std::vector<std::string> allowed_roots;  // router: folders a catalog load may name for engine_dir and model_path; empty: any
     std::string models_preset_hf = "";  // show a warning about remote presets on router loaded (if not empty)
     std::string service_sock     = "";  // router: UNIX socket of the service API, empty = disabled
 

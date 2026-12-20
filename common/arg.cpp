@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #include "arg.h"
 
 #include "build-info.h"
@@ -3761,6 +3769,20 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ).set_examples({LLAMA_EXAMPLE_SERVER}).set_env("LLAMA_ARG_MODELS_AUTOLOAD"));
     add_opt(common_arg(
+        {"--models-catalog"}, "PATH",
+        "for router server, a catalog JSON file of models, recipes, engines, packages and checkpoints (repeatable, later files win). With a catalog the server never downloads: the caller fetches the files and gives their folders to POST /models/load",
+        [](common_params & params, const std::string & value) {
+            params.models_catalog.push_back(value);
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}));
+    add_opt(common_arg(
+        {"--allowed-root"}, "PATH",
+        "for router server, a folder that a catalog load may use for engine_dir and model_path; repeatable, empty means any folder",
+        [](common_params & params, const std::string & value) {
+            params.allowed_roots.push_back(value);
+        }
+    ).set_examples({LLAMA_EXAMPLE_SERVER}));
+    add_opt(common_arg(
         {"--jinja"},
         {"--no-jinja"},
         string_format("whether to use jinja template engine for chat (default: %s)", params.use_jinja ? "enabled" : "disabled"),
@@ -4901,6 +4923,38 @@ void common_params_add_preset_options(std::vector<common_arg> & args) {
         "in server router mode, hide a cached model from the model list when this preset resolves to the same model file",
         [](common_params &, const std::string &) { /* unused */ }
     ).set_env(COMMON_ARG_PRESET_DEDUP_CACHE_MODELS).set_preset_only());
+
+    args.push_back(common_arg(
+        {"engine"}, "NAME",
+        "in server router mode, serve this model with an external engine instead of llama-server; "
+        "any name other than 'llama' needs engine-cmd",
+        [](common_params &, const std::string &) { /* unused */ }
+    ).set_env(COMMON_ARG_PRESET_ENGINE).set_preset_only());
+
+    args.push_back(common_arg(
+        {"engine-cmd"}, "COMMAND",
+        "in server router mode, command line of an external engine; the router fills in {port}, {host}, {name} and {artifact}, "
+        "and the engine must serve an OpenAI-compatible API on that port",
+        [](common_params &, const std::string &) { /* unused */ }
+    ).set_env(COMMON_ARG_PRESET_ENGINE_CMD).set_preset_only());
+
+    args.push_back(common_arg(
+        {"artifact"}, "REF",
+        "in server router mode, what the external engine loads (a path or a repository), available to engine-cmd as {artifact}",
+        [](common_params &, const std::string &) { /* unused */ }
+    ).set_env(COMMON_ARG_PRESET_ARTIFACT).set_preset_only());
+
+    args.push_back(common_arg(
+        {"engine-ready-path"}, "PATH",
+        "in server router mode, HTTP path the router polls until the external engine answers 200 (default: /health)",
+        [](common_params &, const std::string &) { /* unused */ }
+    ).set_env(COMMON_ARG_PRESET_ENGINE_READY_PATH).set_preset_only());
+
+    args.push_back(common_arg(
+        {"engine-ready-timeout"}, "SECONDS",
+        "in server router mode, kill the external engine if it is not ready after this many seconds (default: 120)",
+        [](common_params &, int) { /* unused */ }
+    ).set_env(COMMON_ARG_PRESET_ENGINE_READY_TIMEOUT).set_preset_only());
 
     // args.push_back(common_arg(
     //     {"pin"},

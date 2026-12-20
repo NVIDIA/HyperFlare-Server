@@ -1,9 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #pragma once
 
 #include "common.h"
 #include "download.h"
 #include "preset.h"
 #include "server-common.h"
+#include "server-engine.h"
 #include "server-http.h"
 #include "server-models-sched.h"
 #include "server-queue.h"
@@ -43,6 +52,8 @@ enum server_model_status {
     SERVER_MODEL_STATUS_LOADED,
     SERVER_MODEL_STATUS_SLEEPING
 };
+
+#define DEFAULT_STOP_TIMEOUT 10 // seconds
 
 enum server_model_source {
     SERVER_MODEL_SOURCE_PRESET,
@@ -102,6 +113,14 @@ struct server_model_meta {
     // a spawned model stopped to make room keeps its entry, so an autoload runs it with the same args
     bool evicted = false;
 
+    // an external engine serves this model instead of a llama-server child, see server-engine.h
+    server_engine_spec engine = {};
+    std::string        engine_error = {}; // why no command could be built for the engine, empty when fine
+
+    bool is_external() const {
+        return engine.is_external();
+    }
+
     bool is_spawned() const {
         return source == SERVER_MODEL_SOURCE_SPAWNED;
     }
@@ -124,6 +143,10 @@ struct server_model_meta {
 
     void update_args(common_preset_context & ctx_presets, std::string bin_path);
     void update_caps(const common_params & base);
+
+    // an external engine was killed by the router because it was not ready in time (exit_code is the kill's, not the engine's);
+    // last member: the entries above are brace-initialised by position
+    bool load_timed_out = false;
 };
 
 // a download that never finished: the tag it was asked under, the sidecar kinds it
@@ -434,11 +457,26 @@ public:
     // throws std::invalid_argument on a bad request, std::runtime_error when it cannot start (thread-safe)
     std::string spawn(const spawn_options & opts);
 
+    // register a model served by an external engine, for example from a catalog recipe, and start it
+    // throws std::invalid_argument when the model is already running (thread-safe)
+    void load_external(const std::string & name, const server_engine_spec & engine);
+
+    // send an event to the SSE clients (thread-safe)
+    void publish_event(const std::string & event, const std::string & id, const std::string & data_json);
+
     // the output of a model, nullptr when nothing was spawned under this name yet (thread-safe)
     std::shared_ptr<server_log_ring> get_log_ring(const std::string & name);
 
     // called by the monitor for every log line of a child
     void on_child_log(const std::string & name, const std::string & line);
+
+    // called by the monitor just before it kills an external engine that missed its ready deadline
+    void on_ready_timeout(const std::string & name);
+    // true when the last load of this name was stopped by the router for missing its ready deadline; kept apart from the
+    // model entry because a spawned model that shadowed another entry gives the name back when it exits
+    bool had_ready_timeout(const std::string & name);
+
+    std::set<std::string> ready_timeouts; // guarded by mutex
 
     struct update_status_args {
         server_model_status status;

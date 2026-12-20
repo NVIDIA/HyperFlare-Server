@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #include "server-models-sched.h"
 #include "server-models.h"
 
@@ -397,6 +405,9 @@ void server_models_sched::enqueue_measure(const std::string & name, bool front) 
     auto it = models.mapping.find(name);
     if (it == models.mapping.end() || it->second.meta.memory.status != SERVER_MODEL_MEMORY_UNMEASURED) {
         return;
+    }
+    if (it->second.meta.is_external()) {
+        return; // the measure child is a llama-server, it cannot load what an external engine serves
     }
     auto pos = std::find(measure_queue.begin(), measure_queue.end(), name);
     if (pos != measure_queue.end()) {

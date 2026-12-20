@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #include "common.h"
 #include "http.h"
 #include "server-http.h"
@@ -284,7 +292,8 @@ bool server_http_context::init_listener(const common_params & params) {
     });
 
     srv->set_error_handler([](const httplib::Request &, httplib::Response & res) {
-        if (res.status == 404) {
+        // keep a body a handler already set (for example an unknown catalog recipe); only fill in unrouted paths
+        if (res.status == 404 && res.body.empty()) {
             res.set_content(
                 safe_json_to_str(json {
                     {"error", {

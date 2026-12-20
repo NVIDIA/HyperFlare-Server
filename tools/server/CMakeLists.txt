@@ -46,8 +46,16 @@ set(TARGET llama-server-impl)
 
 add_library(${TARGET}
     server.cpp
+    ../shim/server-catalog.cpp
+    ../shim/server-catalog.h
+    ../shim/server-catalog-routes.cpp
     server-connect.cpp
     server-connect.h
+    ../shim/server-engine.cpp
+    ../shim/server-engine-models.cpp
+    ../shim/server-engine.h
+    ../shim/server-hw.cpp
+    ../shim/server-hw.h
     server-http.cpp
     server-http.h
     server-models.cpp
@@ -59,7 +67,8 @@ add_library(${TARGET}
 )
 set_target_properties(${TARGET} PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
-target_include_directories(${TARGET} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${TARGET} PRIVATE vendor::hash)
+target_include_directories(${TARGET} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../shim)
 target_include_directories(${TARGET} PRIVATE ../mtmd ${PROJECT_SOURCE_DIR})
 target_link_libraries(${TARGET} PUBLIC server-context llama-ui cpp-httplib ${CMAKE_THREAD_LIBS_INIT})
 

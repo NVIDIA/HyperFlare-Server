@@ -2208,6 +2208,26 @@ We also offer additional options that are exclusive to presets (these aren't tre
 - `load-on-startup` (boolean): Controls whether the model loads automatically when the server starts. Only applies at startup: if the model list is reloaded later (for example after editing the preset file), a newly added model is listed but not loaded
 - `stop-timeout` (int, seconds): After requested unload, wait for this many seconds before forcing termination (default: 10)
 - `dedup-cache-models` (boolean): When the preset uses `hf-repo` pointing to a model that is already downloaded, hide the corresponding cached model entry from `GET /models` (the preset entry remains visible). Set it in the `[*]` section to apply to all presets.
+- `engine`, `engine-cmd`, `artifact`, `engine-ready-path`, `engine-ready-timeout`: serve the model with an external engine, see [External engines](#external-engines)
+
+### External engines
+
+A preset can be served by a program other than `llama-server`. The router starts it from a command line, waits until an HTTP path answers `200`, then proxies requests to it like for any other model. The engine must serve an OpenAI-compatible API on the port it is given. The router has no other protocol with it, so nothing here is specific to one engine.
+
+```ini
+[my-model]
+engine = some-engine
+engine-cmd = /opt/some-engine/bin/run "{artifact}" --host {host} --port {port}
+artifact = org/my-model
+```
+
+- `engine` (string): any name other than `llama` makes the preset an external engine; it is shown as `engine` by `GET /models`
+- `engine-cmd` (string): the command line, required. It is split on spaces, `"..."` and `'...'` group words, there are no escape sequences (a Windows path keeps its backslashes). `{port}`, `{host}`, `{name}` (the model name) and `{artifact}` are replaced in every word
+- `artifact` (string): what the engine loads, a path or a repository, free for the engine to interpret
+- `engine-ready-path` (string): path polled until it answers `200` (default: `/health`). `GET /v1/models` of the engine is read once it is ready and its first entry is shown by `GET /models`
+- `engine-ready-timeout` (int, seconds): the engine is killed and the model reported as failed if it is not ready by then (default: 120)
+
+Llama-server arguments such as `ctx-size` do not apply to an external engine, put its own options in `engine-cmd`. Everything the engine writes to stdout or stderr goes to the router log. An unload or an eviction by `--models-max` stops the engine right away (SIGTERM, or a kill on Windows) and does not count as a failure; an engine that exits on its own with a non-zero status is reported as failed. `--models-memory-margin` does not account for external engines yet.
 
 ### Routing requests
 

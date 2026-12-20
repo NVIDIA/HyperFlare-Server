@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #include "server-common.h"
 #include "http.h"
 #include "server-models.h"
@@ -37,7 +45,6 @@
 extern char **environ;
 #endif
 
-#define DEFAULT_STOP_TIMEOUT 10 // seconds
 
 // note: SIGPIPE is ignored by the server
 static void request_child_exit(server_subproc & proc) {
@@ -61,7 +68,9 @@ struct server_monitor {
 
     // thread-safe
     // kill_after > 0: force-kill the child after that many seconds
-    void watch(const std::string & name, std::shared_ptr<server_subproc> proc, server_role_type role, int port, int kill_after = 0) {
+    // engine: set for an external engine, which is polled for readiness instead of reporting its state
+    void watch(const std::string & name, std::shared_ptr<server_subproc> proc, server_role_type role, int port, int kill_after = 0,
+               const server_engine_spec * engine = nullptr) {
         child_t c;
         c.name = name;
         c.proc = std::move(proc);
@@ -69,6 +78,12 @@ struct server_monitor {
         c.port = port;
         if (kill_after > 0) {
             c.deadline = ggml_time_ms() + (int64_t) kill_after * 1000;
+        }
+        if (engine) {
+            c.external       = true;
+            c.polling        = true;
+            c.ready_path     = engine->ready_path;
+            c.ready_deadline = engine->ready_timeout_s > 0 ? ggml_time_ms() + (int64_t) engine->ready_timeout_s * 1000 : 0; // 0: no timeout
         }
         if (!c.proc->has_output()) {
             SRV_ERR("failed to get stdout/stderr of child process for name=%s\n", name.c_str());
@@ -91,6 +106,13 @@ private:
         std::string buf[SERVER_SUBPROC_STREAMS]; // partial line of each pipe
         bool eof = false;     // output closed, waiting for the process to be reaped
         int64_t deadline = 0; // force-kill time in ms, 0 when no stop is pending
+
+        // an external engine sends no state commands: the router polls ready_path until it answers 200
+        bool        external       = false;
+        bool        polling        = false; // set when the engine is watched, cleared once ready or killed
+        std::string ready_path;
+        int64_t     ready_deadline = 0;     // kill the engine if it is not ready by then
+        int64_t     next_probe     = 0;
     };
 
     struct cmd_t {
@@ -185,6 +207,12 @@ private:
     }
 
     void on_line(child_t & c, server_subproc_stream stream, const std::string & line) {
+        if (c.external) {
+            // whatever an external engine writes is a log line, it has no command pipe
+            LOG("[%5d] %s", c.port, line.c_str());
+            models.on_child_log(c.name, line);
+            return;
+        }
         if (stream == SERVER_SUBPROC_STDERR) {
             LOG("[%5d] %s", c.port, line.c_str()); // forward log
             if (c.role != SERVER_ROLE_MEASURE) {
@@ -196,6 +224,28 @@ private:
         } else {
             SRV_WRN("[%5d] unexpected output on the command pipe: %s", c.port, line.c_str());
         }
+    }
+
+    // one readiness check of an external engine; it is ready once ready_path answers 200
+    void probe_ready(child_t & c) {
+        const int64_t now = ggml_time_ms();
+        if (c.ready_deadline && now >= c.ready_deadline) {
+            SRV_WRN("engine for name=%s is not ready after its timeout, killing it\n", c.name.c_str());
+            models.on_ready_timeout(c.name);
+            c.proc->terminate();
+            c.polling = false;
+            return;
+        }
+        c.next_probe = now + 250;
+
+        std::string info_json;
+        if (!server_engine_probe_ready(CHILD_ADDR, c.port, c.ready_path, info_json)) {
+            return;
+        }
+        c.polling = false;
+
+        models.handle_child_state(c.name, c.role,
+            std::string(CMD_CHILD_TO_ROUTER_STATE) + json{{"state", "ready"}, {"payload", json::parse(info_json)}}.dump());
     }
 
     void run() {
@@ -216,6 +266,10 @@ private:
                     int64_t d = std::max<int64_t>(0, c.deadline - now);
                     timeout = timeout < 0 ? d : std::min(timeout, d);
                 }
+                if (c.polling) {
+                    int64_t d = std::max<int64_t>(0, c.next_probe - now);
+                    timeout = timeout < 0 ? d : std::min(timeout, d);
+                }
             }
             std::vector<server_subproc *> procs;
             std::vector<child_t *>        owners;
@@ -230,6 +284,14 @@ private:
             for (size_t i = 0; i < owners.size(); i++) {
                 if (ready[i]) {
                     read_output(*owners[i]);
+                }
+            }
+
+            // external engines that are not ready yet
+            now = ggml_time_ms();
+            for (auto & c : children) {
+                if (c.polling && now >= c.next_probe && c.proc->is_alive()) {
+                    probe_ready(c);
                 }
             }
 
@@ -341,6 +403,23 @@ static std::vector<std::string> get_environment() {
 }
 
 void server_model_meta::update_args(common_preset_context & ctx_preset, std::string bin_path) {
+    // an external engine is started from its own command line, it gets no llama-server arguments
+    engine = {};
+    engine_error.clear();
+    server_engine_from_preset(preset, name, engine);
+    if (engine.is_external()) {
+        args = server_engine_render_cmd(engine.cmd, {
+            { "port",     std::to_string(port) },
+            { "host",     CHILD_ADDR           },
+            { "name",     name                 },
+            { "artifact", engine.artifact      },
+        });
+        if (args.empty()) {
+            engine_error = "model '" + name + "' uses engine '" + engine.name + "' but has no engine-cmd";
+        }
+        return;
+    }
+
     // update params
     unset_reserved_args(preset, false);
     preset.set_option(ctx_preset, "LLAMA_ARG_HOST",  CHILD_ADDR);
@@ -364,6 +443,11 @@ void server_model_meta::update_caps(const common_params & base) {
     // reset to the default so a failed refresh cannot keep old values
     architecture = server_model_architecture_json(false, false, false, {"text"});
     n_ctx_train  = 0;
+
+    // there is no GGUF to read, the engine reports what it serves once it is ready
+    if (is_external()) {
+        return;
+    }
 
     // resolve the model file offline; do not download
     common_params params;
@@ -1255,6 +1339,8 @@ void server_models::load(const std::string & name, const load_options & opts) {
     inst.meta.loaded_info = json{};
     inst.meta.last_used   = ggml_time_ms();
     inst.meta.evicted     = false;
+    inst.meta.load_timed_out = false; // a new attempt
+    ready_timeouts.erase(name);
 
     if (inst.meta.port <= 0) {
         throw std::runtime_error("failed to get a port number");
@@ -1265,6 +1351,9 @@ void server_models::load(const std::string & name, const load_options & opts) {
         SRV_INF("spawning server instance with name=%s on port %d\n", inst.meta.name.c_str(), inst.meta.port);
 
         inst.meta.update_args(ctx_preset, bin_path); // render args
+        if (!inst.meta.engine_error.empty()) {
+            throw std::runtime_error(inst.meta.engine_error);
+        }
 
         std::vector<std::string> child_args = inst.meta.args; // copy
         std::vector<std::string> child_env  = base_env; // copy
@@ -1272,7 +1361,10 @@ void server_models::load(const std::string & name, const load_options & opts) {
             const size_t eq = kv.find('=');
             set_child_env(child_env, kv.substr(0, eq), eq == std::string::npos ? "" : kv.substr(eq + 1));
         }
-        child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
+        if (!inst.meta.is_external()) {
+            // the child reports its state to this router, an external engine knows nothing about it
+            child_env.push_back(std::string(SERVER_ENV_ROUTER_PORT) + "=" + std::to_string(base_params.port));
+        }
 
         if (opts.role == SERVER_ROLE_DOWNLOAD) {
             inst.meta.status = SERVER_MODEL_STATUS_DOWNLOADING;
@@ -1344,7 +1436,8 @@ void server_models::load(const std::string & name, const load_options & opts) {
     if (opts.role == SERVER_ROLE_INSTANCE) {
         sched->on_spawned(lk, name);
     }
-    monitor->watch(name, proc, opts.role, port);
+    const server_engine_spec engine = mapping[name].meta.engine;
+    monitor->watch(name, proc, opts.role, port, 0, engine.is_external() ? &engine : nullptr);
     cv.notify_all();
 }
 
@@ -1354,6 +1447,11 @@ void server_models::request_stop(const std::string & name, bool send_exit) {
         return;
     }
     stopping_models.insert(name);
+    if (it->second.meta.is_external()) {
+        // an external engine does not read the exit command from its stdin, so stop it right away
+        it->second.subproc->terminate();
+        send_exit = false;
+    }
     monitor->stop(name, it->second.meta.stop_timeout, send_exit);
 }
 
@@ -1376,6 +1474,11 @@ void server_models::on_child_exit(const std::string & name, const std::shared_pt
         auto & inst = it->second;
         if (inst.log) {
             inst.log->close();
+        }
+        // an external engine is killed when the router stops it (unload, eviction), that is not a failure.
+        // one killed for not getting ready is not in stopping_models and keeps its exit code
+        if (inst.meta.is_external() && stopping_models.count(name)) {
+            exit_code = 0;
         }
         // the name goes back to the entry the spawned model shadowed, before the status is broadcast
         if (inst.meta.evicted) {
@@ -1658,6 +1761,9 @@ void server_models::update_status(const std::string & name, const update_status_
     auto it = mapping.find(name);
     if (it != mapping.end()) {
         auto & meta = it->second.meta;
+        if (args.status == SERVER_MODEL_STATUS_LOADING) {
+            meta.load_timed_out = false; // a new attempt
+        }
         meta.status      = args.status;
         meta.exit_code   = args.exit_code;
         if (args.status == SERVER_MODEL_STATUS_UNLOADED) {
@@ -2514,6 +2620,9 @@ void server_models_routes::init_routes() {
             if (meta.is_failed()) {
                 status["exit_code"] = meta.exit_code;
                 status["failed"]    = true;
+                if (meta.load_timed_out) {
+                    status["failure"] = "model_load_timeout"; // killed by the router: not ready within the engine's ready timeout
+                }
             }
 
             json model_info = json {
@@ -2533,6 +2642,13 @@ void server_models_routes::init_routes() {
 
             if (meta.n_ctx_train > 0) {
                 model_info["context_length"] = meta.n_ctx_train;
+            }
+
+            if (meta.is_external()) {
+                model_info["engine"] = meta.engine.name;
+                if (!meta.engine.artifact.empty()) {
+                    model_info["artifact"] = meta.engine.artifact;
+                }
             }
 
             if (models.sched->memory_enabled()) {

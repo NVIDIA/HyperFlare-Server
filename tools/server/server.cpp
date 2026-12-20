@@ -1,6 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #include "server-connect.h"
 #include "server-context.h"
 #include "server-http.h"
+#include "server-catalog.h"
+#include "server-hw.h"
+#include <nlohmann/json.hpp>
 #include "server-models.h"
 #include "server-service.h"
 #include "server-cors-proxy.h"
@@ -193,12 +204,22 @@ static bool server_prepare_params(common_params & params, server_role_type role_
     return true;
 }
 
+// host GPUs and memory as matched against catalog recipes; probed once, memory is the value at startup
+static server_http_res_ptr get_hardware(const server_http_req &) {
+    static const nlohmann::ordered_json hw = server_hw_to_json(server_hw_probe());
+    auto res = std::make_unique<server_http_res>();
+    res->status = 200;
+    res->data   = hw.dump();
+    return res;
+}
+
 // the API of every server; a router points the handlers in routes at its proxies before calling this
 static void server_register_routes(server_http_context & ctx_http, server_routes & routes) {
     ctx_http.get ("/health",                   ex_wrapper(routes.get_health)); // public endpoint (no API key check)
     ctx_http.get ("/v1/health",                ex_wrapper(routes.get_health)); // public endpoint (no API key check)
     ctx_http.get ("/metrics",                  ex_wrapper(routes.get_metrics));
     ctx_http.get ("/props",                    ex_wrapper(routes.get_props));
+    ctx_http.get ("/hardware",                 ex_wrapper(get_hardware));
     ctx_http.post("/props",                    ex_wrapper(routes.post_props));
     ctx_http.get ("/models",                   ex_wrapper(routes.get_models));
     ctx_http.get ("/v1/models",                ex_wrapper(routes.get_models));
@@ -628,9 +649,26 @@ static int server_run_router(common_params & params, int argc, char ** argv, con
     routes.get_props                   = models_routes->get_router_props;
     routes.get_models                  = models_routes->get_router_models;
 
+    // catalog; with it the server does not download, and POST /models/load takes engine_dir and model_path
+    std::unique_ptr<server_catalog_routes> catalog_routes;
+    try {
+        if (!params.models_catalog.empty()) {
+            catalog_routes = std::make_unique<server_catalog_routes>(params, models_routes->models);
+        }
+    } catch (const std::exception & e) {
+        SRV_ERR("failed to load the catalog: %s\n", e.what());
+        return 1;
+    }
+
     auto register_router_routes = [&](server_http_context & ctx) {
-        ctx.post("/models",               ex_wrapper(models_routes->post_router_models));
-        ctx.post("/models/load",          ex_wrapper(models_routes->post_router_models_load));
+        if (catalog_routes) {
+            ctx.post("/models",       ex_wrapper(catalog_routes->post_models));
+            ctx.post("/models/load",  ex_wrapper(catalog_routes->wrap_post_models_load(models_routes->post_router_models_load)));
+            ctx.get ("/models/catalog", ex_wrapper(catalog_routes->get_catalog));
+        } else {
+            ctx.post("/models",       ex_wrapper(models_routes->post_router_models));
+            ctx.post("/models/load",  ex_wrapper(models_routes->post_router_models_load));
+        }
         ctx.post("/models/unload",        ex_wrapper(models_routes->post_router_models_unload));
         ctx.get ("/models/sse",           ex_wrapper(models_routes->get_router_models_sse));
         ctx.del ("/models",               ex_wrapper(models_routes->del_router_models));

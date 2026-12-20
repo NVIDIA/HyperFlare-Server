@@ -1,3 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ * SPDX-License-Identifier: MIT
+ *
+ * This file originates from llama.cpp (Copyright (c) 2023-2026 The ggml authors, MIT License)
+ * and has been modified by NVIDIA CORPORATION & AFFILIATES.
+ */
+
 #pragma once
 
 #include "common.h"
@@ -14,6 +22,13 @@
 #define COMMON_ARG_PRESET_LOAD_ON_STARTUP    "__PRESET_LOAD_ON_STARTUP"
 #define COMMON_ARG_PRESET_STOP_TIMEOUT       "__PRESET_STOP_TIMEOUT"
 #define COMMON_ARG_PRESET_DEDUP_CACHE_MODELS "__PRESET_DEDUP_CACHE_MODELS"
+
+// external engine: a model served by a program other than llama-server, see server-engine.h
+#define COMMON_ARG_PRESET_ENGINE               "__PRESET_ENGINE"
+#define COMMON_ARG_PRESET_ENGINE_CMD           "__PRESET_ENGINE_CMD"
+#define COMMON_ARG_PRESET_ARTIFACT             "__PRESET_ARTIFACT"
+#define COMMON_ARG_PRESET_ENGINE_READY_PATH    "__PRESET_ENGINE_READY_PATH"
+#define COMMON_ARG_PRESET_ENGINE_READY_TIMEOUT "__PRESET_ENGINE_READY_TIMEOUT"
 
 //
 // CLI argument parsing

@@ -133,7 +133,7 @@ flowchart TB
 
 - **Identity comes from the OS, not a vendor SDK.** PCI vendor, device and subsystem ids are read from sysfs (Linux)
   or DXGI and setupapi (Windows). A rule such as `gpu.vendor = 0x1002` works the same as `0x10de`.
-- **Memory comes from the GPU backend when there is one, from the OS budget otherwise.** On an RTX Spark the OS
+- **Memory comes from the GPU backend when there is one, from the OS budget otherwise.** On an integrated GB10 the OS
   budget equals what CUDA reports (112,301 MB), so a CPU-only router sizes it correctly.
 - **An engine is a command line and an HTTP port.** The router starts it from a template, waits for a path to answer
   200, and proxies OpenAI-compatible requests. It has no engine-specific protocol.

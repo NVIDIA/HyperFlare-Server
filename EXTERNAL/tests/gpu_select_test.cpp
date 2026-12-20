@@ -52,13 +52,13 @@ int main() {
     check_match("vram floor 40000 with no gpu rule is not met by the dGPU either", ok, false, why, "best GPU has 32000");
     ok = server_hw_match({{"gpu", {{"platform", {"gb202"}}}},{"vram_mb_min",30000}}, plat, {}, d, why);
     check_match("vram floor 30000 with a gb202 rule is met by the 5090", ok, true, why);
-    server_hw_info sp = d; sp.gpus = { gpu("0x10de","0x2e3a","Spark",112000,true) };
+    server_hw_info sp = d; sp.gpus = { gpu("0x10de","0x2e12","GB10",112000,true) };
     ok = server_hw_match({{"vram_mb_min",50000}}, plat, {}, sp, why);
-    check_match("an iGPU-only host still counts its shared pool (Spark, 112,000 MB)", ok, true, why);
+    check_match("an iGPU-only host still counts its shared pool (GB10, 112,000 MB)", ok, true, why);
 
     // a rule that names no vendor, platform or name never counts an iGPU
     // same vendor for both so the vendor-relative index tells them apart: NVIDIA iGPU first, then the dGPU
-    server_hw_info d3 = d; d3.gpus = { gpu("0x10de","0x2e3a","Spark-like iGPU",112000,true), gpu("0x10de","0x2b85","5090",32000) };
+    server_hw_info d3 = d; d3.gpus = { gpu("0x10de","0x2e12","GB10-like iGPU",112000,true), gpu("0x10de","0x2b85","5090",32000) };
     check("anonymous gpu rule picks the dGPU, not the iGPU listed first", server_hw_select_gpus({{"gpu", json::object()}}, plat, d3), {1});
     check("anonymous rule with count 2 finds only the dGPU", server_hw_select_gpus({{"gpu", {{"count",2}}}}, plat, d3), {1});
     ok = server_hw_match({{"gpu", {{"count",2}}}}, plat, {}, d, why);
@@ -69,43 +69,43 @@ int main() {
     ok = server_hw_match({{"gpu", json::object()}}, plat, {}, sp, why);
     check_match("an anonymous rule is not met by an iGPU-only host", ok, false, why);
     ok = server_hw_match({{"gpu", {{"integrated", true}}}}, plat, {}, sp, why);
-    check_match("integrated true is met by the Spark's iGPU", ok, true, why);
+    check_match("integrated true is met by the GB10 iGPU", ok, true, why);
 
     // the integrated pool = the OS budget (Windows) or the backend's total, no percentage rule
     const uint64_t MB = 1024 * 1024;
-    server_hw_info ws = d;  // Windows RTX Spark 128 GB: 64 GB host RAM, 64 GB carve-out (measured numbers)
+    server_hw_info ws = d;  // Windows GB10 128 GB: 64 GB host RAM, 64 GB carve-out (measured numbers)
     ws.ram_total = 65467 * MB;
-    server_hw_gpu wg = gpu("0x10de", "0x2e3a", "RTX Spark", 112301, true);
+    server_hw_gpu wg = gpu("0x10de", "0x2e12", "GB10", 112301, true);
     wg.vram_dedicated = 63986 * MB; wg.vram_shared = 49083 * MB;
     ws.gpus = { wg };
-    check_match("Windows RTX Spark 128 GB: pool is ggml's 112,301 MB (carve-out + 80% of host would be 116,360)", server_hw_gpu_pool(wg, ws) == 112301 * MB, true, why);
+    check_match("Windows GB10 128 GB: pool is ggml's 112,301 MB (carve-out + 80% of host would be 116,360)", server_hw_gpu_pool(wg, ws) == 112301 * MB, true, why);
     ok = server_hw_match({{"vram_mb_min", 90000}}, plat, {}, ws, why);
-    check_match("Windows RTX Spark 128 GB meets a 90,000 MB floor", ok, true, why);
+    check_match("Windows GB10 128 GB meets a 90,000 MB floor", ok, true, why);
     ok = server_hw_match({{"vram_mb_min", 113000}}, plat, {}, ws, why);
-    check_match("Windows RTX Spark 128 GB does not meet a 113,000 MB floor", ok, false, why, "has 112301");
+    check_match("Windows GB10 128 GB does not meet a 113,000 MB floor", ok, false, why, "has 112301");
     server_hw_info dg = d;  // Linux DGX Spark: no carve-out, ggml reports all 124,607 MB
     dg.ram_total = 124607 * MB;
     server_hw_gpu gg = gpu("0x10de", "0x2e12", "GB10", 124607, true);
     dg.gpus = { gg };
     check_match("DGX Spark 128 GB (Linux): pool is ggml's total, the whole host RAM, no percentage rule", server_hw_gpu_pool(gg, dg) == 124607 * MB, true, why);
-    server_hw_gpu gz = gpu("0x10de", "0x2e3a", "RTX Spark", 0, true);
+    server_hw_gpu gz = gpu("0x10de", "0x2e12", "GB10", 0, true);
     gz.vram_dedicated = 63986 * MB;
     server_hw_info wz = ws; wz.gpus = { gz };
     check_match("nothing known about its memory: pool is carve-out + host RAM", server_hw_gpu_pool(gz, wz) == 63986 * MB + 65467 * MB, true, why);
     // no backend (mem_source dxgi): the OS figure dedicated + shared, capped at carve-out + 80% of host RAM
-    server_hw_gpu gd = gpu("0x10de", "0x2e3a", "RTX Spark", 63986, true);
+    server_hw_gpu gd = gpu("0x10de", "0x2e12", "GB10", 63986, true);
     gd.vram_dedicated = 63986 * MB; gd.vram_shared = 49083 * MB; gd.mem_source = "dxgi";
     server_hw_info wd = ws; wd.gpus = { gd };
-    check_match("no backend, Windows RTX Spark 128 GB: pool = DXGI dedicated + shared, 113,069 MB (driver allows 112,302)", server_hw_gpu_pool(gd, wd) == (63986 + 49083) * MB, true, why);
+    check_match("no backend, Windows GB10 128 GB: pool = DXGI dedicated + shared, 113,069 MB (driver allows 112,302)", server_hw_gpu_pool(gd, wd) == (63986 + 49083) * MB, true, why);
     ok = server_hw_match({{"vram_mb_min", 100000}}, plat, {}, wd, why);
-    check_match("no backend, Windows RTX Spark 128 GB meets a 100,000 MB floor", ok, true, why);
+    check_match("no backend, Windows GB10 128 GB meets a 100,000 MB floor", ok, true, why);
     gd.vram_budget = 112301 * MB; // the OS local budget equals CUDA's total
-    check_match("no backend, RTX Spark 128 GB: pool = OS budget 112,301 MB, equal to cudaMemGetInfo", server_hw_gpu_pool(gd, wd) == 112301 * MB, true, why);
+    check_match("no backend, GB10 128 GB: pool = OS budget 112,301 MB, equal to cudaMemGetInfo", server_hw_gpu_pool(gd, wd) == 112301 * MB, true, why);
     server_hw_gpu gb = gd; gb.vram_budget = 120000 * MB; // a budget above carve-out + 80% of RAM (116,360) is not capped
     check_match("Windows with an OS budget: no 80% cap (120,000 MB stays)", server_hw_gpu_pool(gb, wd) == 120000 * MB, true, why);
-    server_hw_gpu gk = gpu("0x10de", "0x2e3a", "RTX Spark", 112301, true); gk.mem_source = "ggml"; gk.vram_budget = 120000 * MB;
+    server_hw_gpu gk = gpu("0x10de", "0x2e12", "GB10", 112301, true); gk.mem_source = "ggml"; gk.vram_budget = 120000 * MB;
     check_match("OS budget above the backend's total: the backend's total wins", server_hw_gpu_pool(gk, wd) == 112301 * MB, true, why);
-    server_hw_gpu gs = gpu("0x10de", "0x2e3a", "RTX Spark", 24562, true);
+    server_hw_gpu gs = gpu("0x10de", "0x2e12", "GB10", 24562, true);
     gs.vram_dedicated = 24562 * MB; gs.vram_shared = 21836 * MB; gs.mem_source = "dxgi";
     server_hw_info wss = ws; wss.ram_total = 29100 * MB; wss.gpus = { gs };
     check_match("no backend: the carve-out alone (24,562 MB) is no longer the pool", server_hw_gpu_pool(gs, wss) > 24562 * MB, true, why);

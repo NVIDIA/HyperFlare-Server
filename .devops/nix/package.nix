@@ -68,7 +68,7 @@
       stdenv,
   enableStatic ? effectiveStdenv.hostPlatform.isStatic,
   precompileMetalShaders ? false,
-  useWebUi ? true,
+  useWebUi ? false, # chat UI not part of this fork
 }:
 
 let

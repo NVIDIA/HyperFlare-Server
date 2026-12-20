@@ -59,7 +59,10 @@ def verify_engines(cat):
                     else:
                         t = tarfile.open(fileobj=io.BytesIO(blob), mode="r:*")
                         m = {x.name.removeprefix("./"): x for x in t.getmembers() if x.isfile()}
-                        data = t.extractfile(m[want]).read()
+                        fh = t.extractfile(m[want])
+                        if fh is None:
+                            raise KeyError(want)
+                        data = fh.read()
                 except KeyError:
                     report(False, label + f" holds {want}")
                     continue
@@ -135,5 +138,4 @@ def main():
     sys.exit(1 if bad else 0)
 
 
-if __name__ == "__main__":
-    main()
+main()

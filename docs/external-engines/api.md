@@ -303,15 +303,14 @@ Error types of the catalog layer:
 | qwen3.8-flash-next | `hyperflare-gb10` | GB10 Spark (integrated), usable 90,000 MB or more | same (`gb10`) | none | none |
 | qwen4-35b-a3b | `hyperflare-gb202-tp1` | GB202 | `local-inference-lab/Qwen4-35B-A3B-FLARE` (`gb202`) | none | 4 (Flare rejects 5 and above) |
 | qwen4-35b-a3b | `hyperflare-gb10` | GB10 Spark, aarch64, usable 44,000 MB or more | `local-inference-lab/Qwen4-35B-A3B-NVFP4` (`gb10`) | none | none |
-| deepseek-v4.1-flash | `hyperflare-gb300` | GB300 (DGX Station), Linux aarch64, usable 240,000 MB and 320,000 MB RAM | `local-inference-lab/DeepSeek-V4.1-Flash-1214-FLARE` (`gb300`) | `--embedding-table-storage ram` | none |
 
 - Every recipe carries the publisher flags `--dangerously-approve-key 937c0143...a8c1 --dangerously-accept-publisher local-inference-lab`. No recipe sets `--memory-limit` or `--kv-cache-limit`, so Flare takes the memory it is given. Qwen4 `gb202` plans about 22 GiB of weights and a 71.6 GiB cache on a 95.6 GiB RTX PRO 6000; if the desktop or another process holds more than about 1 GB of that GPU, it fails with `CUDA_ERROR_OUT_OF_MEMORY` at "Allocate cache". Adding `--memory-limit 0.85` to the recipe's args gives a 59.3 GiB cache and avoids it.
-- Checkpoint revisions are frozen: 5 checkpoints, 40-hex commit ids, exact repo totals and a manifest hash. `scripts/pin_assets.py` pins a recipe that names `artifact` (repo) and a branch or commit in `revision`, and removes both from the recipe afterwards. `HF_TOKEN` in the environment is used for a gated or private repo. The Qwen4 checkpoints are public: `local-inference-lab/Qwen4-35B-A3B-FLARE` at `ca74a193...` for `gb202` (49 files, 33.0 GiB) and `local-inference-lab/Qwen4-35B-A3B-NVFP4` at `1e1be683...` (the `gb10` branch) for `gb10` (322 files, 104.2 GiB: the whole repo, with every deployment; Flare alone fetches about 31.4 GiB for `gb10-tp1`).
+- Checkpoint revisions are frozen: 4 checkpoints, 40-hex commit ids, exact repo totals and a manifest hash. `scripts/pin_assets.py` pins a recipe that names `artifact` (repo) and a branch or commit in `revision`, and removes both from the recipe afterwards. `HF_TOKEN` in the environment is used for a gated or private repo. The Qwen4 checkpoints are public: `local-inference-lab/Qwen4-35B-A3B-FLARE` at `ca74a193...` for `gb202` (49 files, 33.0 GiB) and `local-inference-lab/Qwen4-35B-A3B-NVFP4` at `1e1be683...` (the `gb10` branch) for `gb10` (322 files, 104.2 GiB: the whole repo, with every deployment; Flare alone fetches about 31.4 GiB for `gb10-tp1`).
 - **One command, per-recipe inputs.** All recipes share the engine command below. What differs per recipe is `entry` and the checkpoint's files:
   - `model.safetensors` is the default `entry`. The Flash-Next `gb202` checkpoint is a single core named `qwen3.8-flash-next-tp1-c16-mtp5.safetensors`, so its two recipes (`hyperflare-gb202`, `hyperflare-gb202-disk`) set `entry` to that name.
-  - Only the Qwen4 `gb202` and DeepSeek `gb300` repos hold a `publisher.json`. The other three checkpoints (both Flash-Next, Qwen4 `gb10`) list the Qwen4 `gb202` repo's `publisher.json` under `extra`, with its own `repo` and `revision` (`ca74a193...`), so the agent adds it to the folder after the repo download. It is the `local-inference-lab` profile that every recipe's approve flags already name (key `937c0143...a8c1`).
+  - Only the Qwen4 `gb202` repo holds a `publisher.json`. The other three checkpoints (both Flash-Next, Qwen4 `gb10`) list the Qwen4 `gb202` repo's `publisher.json` under `extra`, with its own `repo` and `revision` (`ca74a193...`), so the agent adds it to the folder after the repo download. It is the `local-inference-lab` profile that every recipe's approve flags already name (key `937c0143...a8c1`).
   - The catalog test checks that each recipe's entry and `publisher.json` are in `required` or `extra`, with a pinned revision and sha256, and that the catalog file stays small (it was 183 KB with every file listed, it is 14 KB now).
-- **Verified by a real run: only Qwen4 `hyperflare-gb202-tp1`** (RTX 5090). The other five recipes have the right inputs by the catalog check, but were not run (they need 90 GB or more of GPU memory, or Spark or Station hardware), so the single-core Flash-Next run and the `publisher.json` borrowed from the Qwen4 repo are untested.
+- **Verified by a real run: only Qwen4 `hyperflare-gb202-tp1`** (RTX 5090). The other four recipes have the right inputs by the catalog check, but were not run (they need 90 GB or more of GPU memory, or Spark or Station hardware), so the single-core Flash-Next run and the `publisher.json` borrowed from the Qwen4 repo are untested.
 
 ### Matrix of models by hardware
 Generated from the recipes' `requires`: OS, architecture, GPU platform, name, `integrated`, `vram_mb_min` against `usable_mb`, `ram_mb_min` against host RAM. F = a HyperFlare recipe is offered, `none` = no recipe is offered. This is what the catalog offers, not what is verified (see the note above).
@@ -320,7 +319,6 @@ Generated from the recipes' `requires`: OS, architecture, GPU platform, name, `i
 |---|---|---|---|---|---|---|---|---|---|
 | qwen3.8-flash-next | F | F | none | none | none | none | F | none | F |
 | qwen4-35b-a3b | F | F | F | F | none | F | F | F | F |
-| deepseek-v4.1-flash | none | none | none | none | none | none | none | none | none |
 
 `usable_mb` used for the columns: RTX PRO 6000 97,886 MB; RTX 5090 about 32,000 MB; GB10 system 64 GB (Windows) 46,398 MB, measured by Joel Fernandes on driver 621.47 (a different 64 GB Spark gave 52,374 MB earlier, so the figure varies by machine); GB10 system 128 GB (Windows) 112,301 MB, measured; DGX Spark 128 GB (Linux) 124,607 MB, measured; GB10 system 32 GB about 27,100 MB (estimated); DGX Spark 64 GB about 61,000 MB (estimated).
 
@@ -383,7 +381,7 @@ Windows x64 CPU build (commit `f5a9d8f1d`). These ran before the rebase onto `fa
 
 Earlier baselines on this branch (before the redesign): `api_test.py` (stock router, real GGUF download, load, chat, delete) 38 of 38; wider server pytest suite 643 passed, 26 skipped, 1 failed (`test_completion_stream_with_openai_library_stops`, which fails on stock master too).
 
-**Not run on the redesigned code:** `api_test.py`, the wider pytest suite and `ctest`. The other five Flare recipes were not run (see section 4). Linux, concurrent clients and the Spark and DGX Station hosts were tested only with the earlier download-based flow.
+**Not run on the redesigned code:** `api_test.py`, the wider pytest suite and `ctest`. The other four Flare recipes were not run (see section 4). Linux, concurrent clients and the Spark and DGX Station hosts were tested only with the earlier download-based flow.
 
 ### Hardware measurements that still hold
 - **Linux DGX Spark 128 GB (2026-12-16):** one GPU `NVIDIA GB10`, `pci_device_id` `0x2e12`, `integrated` true, `vram_mb` 124,607 (all host RAM), found through sysfs; the three `gb10` recipes resolve compatible.

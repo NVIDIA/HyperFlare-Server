@@ -111,7 +111,7 @@ def sha(c):
 def checkpoint(rev=REV1, files=None):
     # a checkpoint is the whole repo at a commit: totals and a manifest hash, and the files the server checks
     req_files = files or [{"path": rel, "size": len(data), "sha256": sha("a")} for rel, data in CK_FILES]
-    return {"repo": "org/ck", "revision": rev, "files": len(req_files), "bytes": sum(f["size"] for f in req_files),
+    return {"repo": "org/ck", "revision": rev, "files": len(req_files), "bytes": sum(int(f["size"]) for f in req_files),
             "manifest_sha256": sha("d"), "required": req_files}
 
 
@@ -177,6 +177,10 @@ def _build_number():
 BUILD0 = _build_number() == 0  # built from a tree without git history: the age is unknown
 
 
+class _Server(subprocess.Popen):
+    logfile = ""  # where start() sends the server's output
+
+
 def start(catalogs, extra=(), expect_start=True):
     d = pathlib.Path(tempfile.mkdtemp(dir=work))
     (d / "models").mkdir()
@@ -185,7 +189,7 @@ def start(catalogs, extra=(), expect_start=True):
     for c in catalogs: cmd += ["--models-catalog", c]
     cmd += list(extra)
     log = open(d / "log.txt", "w")
-    p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if WIN else 0)
+    p = _Server(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if WIN else 0)
     p.logfile = str(d / "log.txt")
     if not expect_start:
         try: p.wait(30)
@@ -589,7 +593,7 @@ p = start([flare_path])
 try:
     s, v = req("GET", "/models/catalog?all=1")
     names = [m["name"] for m in v.get("data", [])]
-    check("the real Flare catalog loads", s == 200 and {"qwen3.8-flash-next", "qwen4-35b-a3b", "deepseek-v4.1-flash"} <= set(names), (s, names[:5]))
+    check("the real Flare catalog loads", s == 200 and {"qwen3.8-flash-next", "qwen4-35b-a3b"} <= set(names), (s, names[:5]))
     check("every real recipe is a HyperFlare recipe (llama.cpp recipes are not shipped)", all(r["engine"] == "hyperflare" for m in v["data"] for r in m["recipes"]), v)
     qw = cat_model(v, "qwen3.8-flash-next")
     fl = [r for m in v["data"] for r in m["recipes"]]

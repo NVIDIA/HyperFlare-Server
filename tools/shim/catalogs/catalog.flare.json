@@ -287,46 +287,6 @@
           "checkpoint": "qwen4-35b-a3b/hyperflare-gb10"
         }
       ]
-    },
-    {
-      "name": "deepseek-v4.1-flash",
-      "modalities": [
-        "text",
-        "image"
-      ],
-      "source_url": "https://huggingface.co/local-inference-lab/DeepSeek-V4.1-Flash-1214-FLARE",
-      "recipes": [
-        {
-          "id": "hyperflare-gb300",
-          "engine": "hyperflare",
-          "package_min_version": "0.7.4",
-          "requires": {
-            "os": [
-              "linux"
-            ],
-            "arch": [
-              "aarch64"
-            ],
-            "gpu": {
-              "platform": [
-                "gb300"
-              ]
-            },
-            "vram_mb_min": 240000,
-            "ram_mb_min": 320000
-          },
-          "args": [
-            "--embedding-table-storage",
-            "ram",
-            "--dangerously-approve-key",
-            "937c0143f6856d3ee8ad164f62e3d804bd825d7a8750d0accb9a5849f703a8c1",
-            "--dangerously-accept-publisher",
-            "local-inference-lab"
-          ],
-          "notes": "Single GB300 (TP=1), Grace NVLink-C2C host memory, 462.33 GiB. Needs flare with Execution ABI 6 and persistent_workers. Linux only: on Windows ARM64 (DGX Station, GB300 in MCDM mode, flare 0.7.4) flare stops at 'Allocate model memory' with cuMemCreate(host) CUDA_ERROR_OUT_OF_MEMORY (--embedding-table-storage ram) or CUDA_ERROR_INVALID_VALUE (disk).",
-          "checkpoint": "deepseek-v4.1-flash/hyperflare-gb300"
-        }
-      ]
     }
   ],
   "checkpoints": {
@@ -419,26 +379,6 @@
           "sha256": "4ff839ee27c45bf97b479146e75ee226f152f65d24533a73b0b3af618c4838ad",
           "repo": "local-inference-lab/Qwen4-35B-A3B-FLARE",
           "revision": "ca74a193ee3ed0865b37f628dd2852b529c5bdb4"
-        }
-      ]
-    },
-    "deepseek-v4.1-flash/hyperflare-gb300": {
-      "repo": "local-inference-lab/DeepSeek-V4.1-Flash-1214-FLARE",
-      "revision": "df50e164f74fad9faf224488179abb464d6559e0",
-      "track": "gb300",
-      "files": 57,
-      "bytes": 496420824183,
-      "manifest_sha256": "b27bed2d37e6b070c7e647c2b7fc65317225f538462ba9bdcb6c0b2770f870e0",
-      "required": [
-        {
-          "path": "model.safetensors",
-          "size": 9386871,
-          "sha256": "2435ff18522f5c8b2f625432479db062dcd1a1b86a17a12f1e5dc329864027da"
-        },
-        {
-          "path": "publisher.json",
-          "size": 480,
-          "sha256": "4ff839ee27c45bf97b479146e75ee226f152f65d24533a73b0b3af618c4838ad"
         }
       ]
     }

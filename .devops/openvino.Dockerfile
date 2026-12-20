@@ -1,4 +1,4 @@
-ARG OPENVINO_VERSION_MAJOR=2026.5.1
+﻿ARG OPENVINO_VERSION_MAJOR=2026.5.1
 ARG OPENVINO_VERSION_FULL=2026.5.1.23908.ab249a03430
 ARG UBUNTU_VERSION=26.04
 
@@ -20,30 +20,6 @@ ARG https_proxy=
 ARG BUILD_DATE=N/A
 ARG APP_VERSION=N/A
 ARG APP_REVISION=N/A
-
-ARG NODE_VERSION=24
-
-FROM docker.io/node:$NODE_VERSION AS web
-
-ARG APP_VERSION
-# The UI has an optional "Share to Hugging Face" button: nothing is uploaded unless a user
-# signs in and shares a conversation themselves. false leaves the button out of the UI
-ARG VITE_PUBLIC_HUGGING_FACE=true
-
-WORKDIR /app/ui/apps/chat
-
-COPY ui/apps/chat/package.json ui/apps/chat/package-lock.json ./
-RUN npm ci
-
-COPY ui/apps/chat/ ./
-# the app compiles Llama UI, Llama Voice, the harness and Llama Hugging Face from their sources next to it
-COPY ui/lib/ui/package.json /app/ui/lib/ui/package.json
-COPY ui/lib/ui/src/lib/ /app/ui/lib/ui/src/lib/
-COPY ui/lib/voice/src/ /app/ui/lib/voice/src/
-COPY ui/lib/harness/src/ /app/ui/lib/harness/src/
-COPY ui/lib/huggingface/src/ /app/ui/lib/huggingface/src/
-COPY ui/lib/mcp/src/ /app/ui/lib/mcp/src/
-RUN LLAMA_BUILD_NUMBER="$APP_VERSION" npm run build
 
 ## Build Image
 FROM docker.io/ubuntu:${UBUNTU_VERSION} AS build
@@ -91,8 +67,6 @@ ENV OpenVINO_DIR=/opt/intel/openvino
 WORKDIR /app
 
 COPY . .
-
-COPY --from=web /app/ui/apps/chat/dist ui/apps/chat/dist
 
 # Build Stage
 RUN bash -c "source ${OpenVINO_DIR}/setupvars.sh && \

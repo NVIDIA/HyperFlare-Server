@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Freeze what a recipe downloads: pin Hugging Face repos to commits and list every file with size and sha256.
 
-Usage: python EXTERNAL/scripts/pin_assets.py [--skip-unreachable] CATALOG.json [CATALOG.json ...]      (each file is rewritten in place)
+Usage: python pin_assets.py [--skip-unreachable] CATALOG.json [CATALOG.json ...]      (each file is rewritten in place)
 --skip-unreachable drops a recipe whose repo answers 401, 403 or 404 (private, gated or gone) and lists it; without
 it the script stops at the first such recipe and writes nothing.
 
@@ -26,7 +26,7 @@ recipe (the repo and commit live in the checkpoint).
 A recipe that already has "checkpoint" is left alone.
 Needs network. A token for private repos is read from HF_TOKEN.
 """
-import hashlib, json, os, re, sys, urllib.parse, urllib.request
+import hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 
 HF = "https://huggingface.co"
 SKIP = re.compile(r"(^|/)(\.gitattributes|README\.md|[^/]*\.md)$")
@@ -150,7 +150,10 @@ def add_exe_hashes(cat):
                         names = {m.name.removeprefix("./"): m for m in t.getmembers() if m.isfile()}
                         if want not in names:
                             sys.exit(f"{a['url']}: no {want} in the archive")
-                        data = t.extractfile(names[want]).read()
+                        fh = t.extractfile(names[want])
+                        if fh is None:
+                            sys.exit(f"{a['url']}: {want} is not a regular file in the archive")
+                        data = fh.read()
                 a["exe_sha256"] = hashlib.sha256(data).hexdigest()
                 note = "" if old is None else (" (unchanged)" if old == a["exe_sha256"] else " (CHANGED from " + old[:16] + "...)")
                 print(f"{name} {a['os']}/{a['arch']}: {want} sha256 {a['exe_sha256'][:16]}... ({len(data)} bytes){note}")
@@ -207,5 +210,4 @@ def main():
         print("wrote", path)
 
 
-if __name__ == "__main__":
-    main()
+main()

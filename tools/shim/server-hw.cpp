@@ -136,7 +136,7 @@ static std::string dxgi_bus_id(const LUID & luid, bool & integrated, uint64_t & 
             integrated = true;
         }
         // the local segment budget the OS grants this adapter; CUDA's cudaMemGetInfo total equals it on an integrated
-        // GPU (integrated GB10: 112,301 MB both), with no ggml backend needed
+        // GPU (RTX Spark: 112,301 MB both), with no ggml backend needed
         vmem_t vm = { GetCurrentProcess(), o.handle, 0 /* local */, 0, 0, 0, 0, 0 };
         if (fn_vmem && fn_vmem(&vm) == 0) {
             budget = vm.budget;
@@ -442,7 +442,7 @@ uint64_t server_hw_gpu_pool(const server_hw_gpu & g, const server_hw_info & hw) 
         return g.vram_total;
     }
     // Windows: the OS local video memory budget is what the driver allows the GPU (CUDA's cudaMemGetInfo total equals it
-    // on an integrated GB10, 112,301 MB both), so it needs no share-of-RAM rule. The backend's total, when there is one and it
+    // on an RTX Spark, 112,301 MB both), so it needs no share-of-RAM rule. The backend's total, when there is one and it
     // is lower, wins.
     if (g.vram_budget) {
         return (g.mem_source == "ggml" && g.vram_total) ? std::min(g.vram_total, g.vram_budget) : g.vram_budget;

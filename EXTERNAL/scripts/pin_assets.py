@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """Freeze what a recipe downloads: pin Hugging Face repos to commits and list every file with size and sha256.
 
-Usage: python EXTERNAL/scripts/pin_assets.py [--skip-unreachable] CATALOG.json [CATALOG.json ...]      (each file is rewritten in place)
+Usage: python pin_assets.py [--skip-unreachable] CATALOG.json [CATALOG.json ...]      (each file is rewritten in place)
 --skip-unreachable drops a recipe whose repo answers 401, 403 or 404 (private, gated or gone) and lists it; without
 it the script stops at the first such recipe and writes nothing.
 
@@ -207,5 +207,4 @@ def main():
         print("wrote", path)
 
 
-if __name__ == "__main__":
-    main()
+main()

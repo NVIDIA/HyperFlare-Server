@@ -6,6 +6,7 @@ fake external engine (tools/server/tests/fixtures/fake_engine.py).
 
 Usage: python edge_api_test.py ABSOLUTE_PATH_TO_LLAMA_SERVER [PORT]
 
+It runs against the router built into llama-server and against the shim (llama-shim), so the two can be compared.
 Covers: --api-key-file and LLAMA_API_KEY with proxied requests, request validation,
 two loads of the same model at once, --models-max eviction, an engine that crashes, and an invalid
 engine-ready-timeout.

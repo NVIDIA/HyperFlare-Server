@@ -1,4 +1,4 @@
-datasets~=4.8.0
+datasets~=5.2.0
 matplotlib~=3.10.0; python_version < "3.11"
 matplotlib~=3.11.2; python_version >= "3.11"
 numpy~=2.2.6; python_version < "3.14"

@@ -1,7 +1,6 @@
-﻿# Third-party notices
+# Third-party notices
 
-HyperFlare-Server is a fork of [llama.cpp](https://github.com/ggml-org/llama.cpp)
-(upstream base commit `0c3b2052`).
+HyperFlare-Server is a fork of [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
 - The project is licensed under the MIT License, see [LICENSE](LICENSE):
   Copyright (c) 2023-2026 The ggml authors, and
@@ -23,12 +22,12 @@ Release 1.0.0. Verified against the source tree on 2026-12-22.
 | miniaudio | 0.11.26 | `vendor/miniaudio` | Public domain (Unlicense) or MIT No Attribution, at your option | Copyright 2026 David Reid |
 | Wuffs (trimmed to the image decoders) | v0.4 | `vendor/wuffs`, license in `vendor/wuffs/LICENSE` | Apache-2.0 or MIT, at your option | Copyright 2023 The Wuffs Authors |
 | xxHash | 0.8.3 | `vendor/hash/xxhash`, license in `vendor/hash/xxhash/LICENSE` | BSD-2-Clause | Copyright (c) 2012-2021 Yann Collet |
-| SHA-256 implementation (jb55/sha256.c) | commit 5e63727 | `vendor/hash/sha256`, notice in `vendor/hash/sha256/LICENSE` | Public domain | Igor Pavlov, 2010-06-11 |
-| SHA-1 implementation (clibs/sha1) | commit e1e2536 | `vendor/hash/sha1` | Public domain (stated in the source header) | Steve Reid |
-| rotate-bits.h | commit 27e7849 | `vendor/hash/rotate-bits`, license in `vendor/hash/rotate-bits/LICENSE.md` | MIT | Copyright (c) 2021 William Casarin |
-| subprocess.h (sheredom) | commit 0dccaa9 | `vendor/sheredom` | Unlicense (public domain) | The author of subprocess.h |
+| SHA-256 implementation (jb55/sha256.c) | n/a | `vendor/hash/sha256`, notice in `vendor/hash/sha256/LICENSE` | Public domain | Igor Pavlov, 2010-06-11 |
+| SHA-1 implementation (clibs/sha1) | n/a | `vendor/hash/sha1` | Public domain (stated in the source header) | Steve Reid |
+| rotate-bits.h | n/a | `vendor/hash/rotate-bits`, license in `vendor/hash/rotate-bits/LICENSE.md` | MIT | Copyright (c) 2021 William Casarin |
+| subprocess.h (sheredom) | n/a | `vendor/sheredom` | Unlicense (public domain) | The author of subprocess.h |
 
-`scripts/sync_vendor.py` records the upstream URL and commit of each vendored file.
+`scripts/sync_vendor.py` records the upstream source of each vendored file.
 
 ## 2. Third-party code inside source files (not in `vendor/`)
 

@@ -22,10 +22,10 @@ Release 1.0.0. Verified against the source tree on 2026-12-22.
 | miniaudio | 0.11.26 | `vendor/miniaudio` | Public domain (Unlicense) or MIT No Attribution, at your option | Copyright 2026 David Reid |
 | Wuffs (trimmed to the image decoders) | v0.4 | `vendor/wuffs`, license in `vendor/wuffs/LICENSE` | Apache-2.0 or MIT, at your option | Copyright 2023 The Wuffs Authors |
 | xxHash | 0.8.3 | `vendor/hash/xxhash`, license in `vendor/hash/xxhash/LICENSE` | BSD-2-Clause | Copyright (c) 2012-2021 Yann Collet |
-| SHA-256 implementation (jb55/sha256.c) | n/a | `vendor/hash/sha256`, notice in `vendor/hash/sha256/LICENSE` | Public domain | Igor Pavlov, 2010-06-11 |
-| SHA-1 implementation (clibs/sha1) | n/a | `vendor/hash/sha1` | Public domain (stated in the source header) | Steve Reid |
-| rotate-bits.h | n/a | `vendor/hash/rotate-bits`, license in `vendor/hash/rotate-bits/LICENSE.md` | MIT | Copyright (c) 2021 William Casarin |
-| subprocess.h (sheredom) | n/a | `vendor/sheredom` | Unlicense (public domain) | The author of subprocess.h |
+| SHA-256 implementation (jb55/sha256.c) | - | `vendor/hash/sha256`, notice in `vendor/hash/sha256/LICENSE` | Public domain | Igor Pavlov, 2010-06-11 |
+| SHA-1 implementation (clibs/sha1) | - | `vendor/hash/sha1` | Public domain (stated in the source header) | Steve Reid |
+| rotate-bits.h | - | `vendor/hash/rotate-bits`, license in `vendor/hash/rotate-bits/LICENSE.md` | MIT | Copyright (c) 2021 William Casarin |
+| subprocess.h (sheredom) | - | `vendor/sheredom` | Unlicense (public domain) | sheredom (public-domain dedication in the file) |
 
 `scripts/sync_vendor.py` records the upstream source of each vendored file.
 
@@ -38,12 +38,12 @@ These come from upstream llama.cpp and keep their original notices in the files.
 | `common/base64.hpp` | base64 encoder and decoder | Unlicense (public domain) | n/a (dedicated to the public domain) |
 | `ggml/src/ggml-cpu/llamafile/sgemm.cpp` | tinyBLAS matrix multiplication from llamafile | MIT | Copyright 2024 Mozilla Foundation |
 | `ggml/src/ggml-cpu/ops.cpp` | `rope_yarn`, based on LlamaYaRNScaledRotaryEmbedding.py | MIT | Copyright (c) 2023 Jeffrey Quesnelle and Bowen Peng |
-| `src/llama-vocab.cpp` | adapted from ggllm.cpp (cmp-nct) | MIT | the ggllm.cpp authors |
-| `src/llama-sampler.cpp` | Z-algorithm adapted from ivanyu/string-algorithms | Public domain | the author of ivanyu/string-algorithms |
+| `src/llama-vocab.cpp` | adapted from ggllm.cpp (cmp-nct) | MIT | Copyright (c) 2023 cmp-nct |
+| `src/llama-sampler.cpp` | Z-algorithm adapted from ivanyu/string-algorithms | Public domain (Unlicense) | ivanyu |
 | `ggml/src/ggml-cpu/kleidiai/` | glue code for Arm KleidiAI (only built for Arm CPU builds with KleidiAI enabled) | MIT (SPDX in the files) | Copyright 2025-2026 Arm Limited and/or its affiliates |
-| `ggml/src/ggml-sycl/` | SYCL backend (only built with SYCL enabled) | Apache-2.0 WITH LLVM-exception in some files; MIT in `quantize.hpp` | Intel Corporation, Codeplay Software Ltd. |
-| `ggml/src/ggml-openvino/` | OpenVINO backend (only built with OpenVINO enabled) | Apache-2.0 | Intel Corporation |
-| `examples/sycl/` | SYCL example scripts | see file headers | Intel Corporation |
+| `ggml/src/ggml-sycl/` | SYCL backend (only built with SYCL enabled) | MIT; 35 of the files also carry a "Part of the LLVM Project" notice under Apache-2.0 WITH LLVM-exception | Copyright (C) 2024-2026 Intel Corporation; Copyright (C) 2025 Codeplay Software Ltd. (in `quantize.hpp`) |
+| `ggml/src/ggml-openvino/` | OpenVINO backend (only built with OpenVINO enabled) | Apache-2.0 | Copyright (C) 2018-2026 Intel Corporation |
+| `examples/sycl/` | SYCL example scripts | MIT | Copyright (C) 2024-2026 Intel Corporation |
 | `examples/llama.android/gradlew` | Gradle wrapper script (Android example, not built in the server) | Apache-2.0 | the original authors, 2015 |
 | `tools/mtmd/legacy-models/minicpmv-convert-image-encoder-to-gguf.py` | conversion script (not built in the server) | Apache-2.0 | Copyright 2024 Google AI and The HuggingFace Team |
 
@@ -54,13 +54,13 @@ projects' published terms and apply to whichever of them a given build pulls in.
 
 | Component | Used when | Source | License |
 |---|---|---|---|
-| NVIDIA CCCL | CUDA builds that set `GGML_CUDA_CCCL_VERSION` | `ggml/src/ggml-cuda/CMakeLists.txt` | Apache-2.0 WITH LLVM-exception |
-| BoringSSL 0.20261208.0 | HTTPS in cpp-httplib, only when selected | `vendor/cpp-httplib/CMakeLists.txt` | OpenSSL and ISC licenses, per file |
-| LibreSSL | HTTPS in cpp-httplib, only when selected | `vendor/cpp-httplib/CMakeLists.txt` | ISC, OpenSSL and SSLeay licenses |
+| NVIDIA CCCL | CUDA builds that set `GGML_CUDA_CCCL_VERSION` | `ggml/src/ggml-cuda/CMakeLists.txt` | Apache-2.0; libcu++ is Apache-2.0 WITH LLVM-exception (see the CCCL LICENSE) |
+| BoringSSL 0.20261208.0 | HTTPS in cpp-httplib, only when selected (`LLAMA_BUILD_BORINGSSL`) | `vendor/cpp-httplib/CMakeLists.txt` | Apache-2.0 and ISC, per the LICENSE file of the fetched release |
+| LibreSSL 4.4.1 | HTTPS in cpp-httplib, only when selected (`LLAMA_BUILD_LIBRESSL`) | `vendor/cpp-httplib/CMakeLists.txt` | ISC, OpenSSL and SSLeay licenses |
 | OpenSSL (system library) | HTTPS, `LLAMA_OPENSSL=ON` is the default; linked dynamically, not redistributed | the build host | Apache-2.0 (OpenSSL 3) |
-| KleidiAI | Arm CPU builds with `GGML_CPU_KLEIDIAI` | `ggml/src/ggml-cpu/CMakeLists.txt` | Apache-2.0 |
+| KleidiAI | Arm CPU builds with `GGML_CPU_KLEIDIAI` (OFF by default) | `ggml/src/ggml-cpu/CMakeLists.txt` | Apache-2.0 and BSD-3-Clause (see its `LICENSES` directory) |
 | llguidance | only with `LLAMA_LLGUIDANCE=ON` (OFF by default) | `common/CMakeLists.txt` | MIT |
-| ZenDNN | AMD builds only | `ggml/src/ggml-zendnn/CMakeLists.txt` | Apache-2.0 |
+| ZenDNN | AMD builds with ZenDNN enabled | `ggml/src/ggml-zendnn/CMakeLists.txt` | Apache-2.0 |
 | llama-connect (prebuilt binary) | only with `LLAMA_CONNECT=ON` (OFF by default) | `tools/connect/CMakeLists.txt` | MIT |
 
 ## 4. Redistributed with some binary packages
@@ -132,7 +132,18 @@ GPL-2.0/3.0 or commercial; it is never bundled.
 | wget | Unlicense |
 | wsproto | MIT |
 
-## 6. Not included in this release
+## 6. Data files inherited from llama.cpp
+
+- `models/ggml-vocab-*.gguf` (19 files): tokenizer vocabularies of third-party models, used by
+  the tests. They contain no tensors, so no model weights. Each vocabulary remains subject to
+  the terms of the model it comes from.
+- `models/templates/` (86 chat templates): chat templates of third-party models, fetched from
+  their Hugging Face repositories with `scripts/get_chat_template.py` (see
+  `models/templates/README.md`). Each remains subject to the terms of its source model.
+- Test and documentation assets (`tools/mtmd/test-1.jpeg`, `tools/mtmd/test-2.mp3`,
+  `tools/mtmd/tests/`, `media/`, `docs/`, the Android example icons): inherited from llama.cpp.
+  We have not reviewed their provenance individually.
+## 7. Not included in this release
 
 - The chat web UI and its npm packages, including `@ggml-org/llama-brand`
   (CC-BY-NC-4.0 AND MIT AND OFL-1.1), are not in this repository or in the binaries.
@@ -143,7 +154,7 @@ GPL-2.0/3.0 or commercial; it is never bundled.
 - Model weights are fetched at run time from Hugging Face and are governed by the license
   of each model. None is distributed here.
 
-## 7. License texts
+## 8. License texts
 
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0.txt (the full text is also in
 `vendor/wuffs/LICENSE`). Apache-2.0 WITH LLVM-exception:

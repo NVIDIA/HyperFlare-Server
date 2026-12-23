@@ -75,8 +75,9 @@ The server does not verify the rest of the checkpoint; the app must, before it p
 
 | Model | Recipes |
 |---|---|
-| `qwen3.8-flash-next` | `hyperflare-gb202`, `hyperflare-gb202-disk`, `hyperflare-gb10` |
 | `qwen4-35b-a3b` | `hyperflare-gb202-tp1`, `hyperflare-gb10` |
+| `deepseek-v4.1-flash` | `hyperflare-gb300` |
+| `amazon-ergo` | `hyperflare-gb300` |
 
 Platforms in the catalog: `gb10`, `gb202` and `gb300`. Today the catalog covers NVIDIA hardware and one engine only. Adding another vendor or engine is a catalog change, not a code change.
 

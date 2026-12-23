@@ -8,11 +8,12 @@ Usage: python flare_e2e_test.py LLAMA_SERVER FLARE_BIN_DIR CHECKPOINT_DIR [PORT]
   LLAMA_SERVER    the router binary
   FLARE_BIN_DIR   a folder holding the unpacked Flare package files (flare.exe or flare); it is copied into
                   <tmp>/engine/flare so that the catalog's exe path flare/flare[.exe] exists
-  CHECKPOINT_DIR  the downloaded Qwen4-35B-A3B-FLARE repo at the catalog's commit (model.safetensors, publisher.json,
-                  deployments/...); every file is checked for the catalog size, not copied
+  CHECKPOINT_DIR  the downloaded nvidia/Qwen4-35B-A3B-FP4-Local repo, gb202-beta branch, at the catalog's commit
+                  (model.safetensors, publisher.json, deployments/..., weights/...); every file is checked for the
+                  catalog size, not copied
 
-Needs a GPU the recipe accepts (an RTX 5090 or other GB202), about 33 GB of disk for the checkpoint and the GPU memory
-Flare asks for. Starts one router on 127.0.0.1 and stops only that process.
+Needs a GPU the recipe accepts (an RTX 5090 or other GB202 with at least 24 GB), about 88 GB of disk for the whole
+gb202-beta branch (a single-GPU run reads about 33 GB of it) and the GPU memory Flare asks for. Starts one router on 127.0.0.1 and stops only that process.
 """
 import json, os, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path

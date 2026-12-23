@@ -593,9 +593,8 @@ p = start([flare_path])
 try:
     s, v = req("GET", "/models/catalog?all=1")
     names = [m["name"] for m in v.get("data", [])]
-    check("the real Flare catalog loads", s == 200 and {"qwen3.8-flash-next", "qwen4-35b-a3b"} <= set(names), (s, names[:5]))
+    check("the real Flare catalog loads", s == 200 and {"qwen4-35b-a3b", "deepseek-v4.1-flash", "amazon-ergo"} <= set(names), (s, names[:5]))
     check("every real recipe is a HyperFlare recipe (llama.cpp recipes are not shipped)", all(r["engine"] == "hyperflare" for m in v["data"] for r in m["recipes"]), v)
-    qw = cat_model(v, "qwen3.8-flash-next")
     fl = [r for m in v["data"] for r in m["recipes"]]
     check("real Flare recipes: concurrency settable, context not", fl and all(r["limits"]["max_concurrency"]["supported"] and not r["limits"]["n_ctx"]["supported"] for r in fl), fl[:1])
     check("real Flare recipes pass no concurrency flag by default (Flare picks it), so they report no default", all("default" not in r["limits"]["max_concurrency"] for r in fl), [r["limits"] for r in fl][:2])
@@ -608,8 +607,8 @@ try:
           and all(re.fullmatch(r"[0-9a-f]{64}", f["sha256"]) and f["size"] >= 0 for f in ck["required"]), ck["revision"])
     check("real Qwen4 gb202 checkpoint requires the core and the publisher file and has nothing extra",
           [f["path"] for f in ck["required"]] == ["model.safetensors", "publisher.json"] and ck["extra"] == [], ck["required"])
-    check("real Qwen4 gb202 checkpoint is local-inference-lab/Qwen4-35B-A3B-FLARE: 49 files, 35,451,665,888 bytes (33.0 GiB; no *.md or .gitattributes)",
-          ck["repo"] == "local-inference-lab/Qwen4-35B-A3B-FLARE" and ck["files"] == 49 and ck["bytes"] == 35451665888, (ck["repo"], ck["files"], ck["bytes"]))
+    check("real Qwen4 gb202 checkpoint is the gb202-beta branch of nvidia/Qwen4-35B-A3B-FP4-Local: 82 files, 93,968,261,581 bytes (87.5 GiB; no *.md or .gitattributes)",
+          ck["repo"] == "nvidia/Qwen4-35B-A3B-FP4-Local" and ck["files"] == 82 and ck["bytes"] == 93968261581, (ck["repo"], ck["files"], ck["bytes"]))
     check("the real catalog file stays small: no per-file list of the big repos", len((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_bytes()) < 60000, len((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_bytes()))
     check("real engine asset: a zip with a sha256 and size, expanded so that flare/flare.exe exists (Windows)",
           ast["engine"] is not None and all(len(f["sha256"]) == 64 for f in ast["engine"]["files"]) and ast["engine"]["expand"]["exe"].startswith("flare/"), ast["engine"])
@@ -622,19 +621,16 @@ finally:
 flare_cat = json.loads((HERE.parent.parent / "tools" / "shim" / "catalogs" / "catalog.flare.json").read_text(encoding="utf-8"))
 def flare_recipe(model_name, rid):
     return next(r for m in flare_cat["models"] if m["name"] == model_name for r in m["recipes"] if r["id"] == rid)
-check("Qwen4 hyperflare-gb202-tp1 is capped at its captured maximum of 4 concurrent requests (verified with flare 0.7.4)",
-      flare_recipe("qwen4-35b-a3b", "hyperflare-gb202-tp1").get("limits", {}).get("max_concurrency", {}).get("max") == 4)
-check("the Flare package is 0.7.5 and every artifact url names v0.7.5",
-      flare_cat["packages"]["hyperflare"]["version"] == "0.7.5" and all("/v0.7.5/" in a["url"] for a in flare_cat["packages"]["hyperflare"]["artifacts"]),
+check("Qwen4 hyperflare-gb202-tp1 is capped at 8 concurrent requests",
+      flare_recipe("qwen4-35b-a3b", "hyperflare-gb202-tp1").get("limits", {}).get("max_concurrency", {}).get("max") == 8)
+check("the Flare package is 0.7.10 and every artifact url names v0.7.10",
+      flare_cat["packages"]["hyperflare"]["version"] == "0.7.10" and all("/v0.7.10/" in a["url"] for a in flare_cat["packages"]["hyperflare"]["artifacts"]),
       flare_cat["packages"]["hyperflare"]["version"])
 _q4s = flare_recipe("qwen4-35b-a3b", "hyperflare-gb10")
-check("every Flare gb10 recipe says its GPU is integrated", all(flare_recipe(m, "hyperflare-gb10")["requires"]["gpu"].get("integrated") is True for m in ("qwen4-35b-a3b", "qwen3.8-flash-next")))
-# a 64 GB GB10 system measured 46,398 MB usable and ran Qwen4 gb10 using about 41.5 GiB (42,496 MiB)
-check("Qwen4 has a Spark recipe (64 GB and up): gb10 platform, floor above the 42,496 MiB it was seen to use and within the 46,398 MB a 64 GB Spark has",
-      _q4s["requires"]["gpu"]["platform"] == ["gb10"] and 42496 < _q4s["requires"]["vram_mb_min"] <= 46398, _q4s["requires"])
-fn = flare_recipe("qwen3.8-flash-next", "hyperflare-gb10")["requires"]
-check("Flash-Next gb10 recipe is for ARM64 Sparks on Linux and Windows", set(fn.get("os", [])) == {"linux", "windows"} and fn.get("arch") == ["aarch64"], fn)
-check("Flash-Next gb10 recipe needs a 128 GB Spark (a 64 GB one has ~52,400 MB usable)", 52500 < fn.get("vram_mb_min", 0) <= 97000, fn)
+check("every Flare gb10 recipe says its GPU is integrated", all(flare_recipe(m, "hyperflare-gb10")["requires"]["gpu"].get("integrated") is True for m in ("qwen4-35b-a3b",)))
+# Flare needs at least 22.94 GiB (about 23,490 MiB) for the Qwen4 gb10 core resident in memory; a 32 GB Spark has about 26,200 MB usable
+check("Qwen4 has a Spark recipe (32 GB and up): gb10 platform, floor above Flare's 23,490 MiB minimum and within the 26,200 MB a 32 GB Spark has",
+      _q4s["requires"]["gpu"]["platform"] == ["gb10"] and 23490 < _q4s["requires"]["vram_mb_min"] <= 26200, _q4s["requires"])
 check("every Flare package artifact pins the sha256 of its engine program",
       all(re.fullmatch(r"[0-9a-f]{64}", a.get("exe_sha256", "")) for a in flare_cat["packages"]["hyperflare"]["artifacts"]), [a.get("exe_sha256") for a in flare_cat["packages"]["hyperflare"]["artifacts"]])
 eng = flare_cat["engines"]["hyperflare"]
@@ -652,8 +648,23 @@ for m in flare_cat["models"]:
             re.fullmatch(r"[0-9a-f]{40}", f.get("revision", ck["revision"])) and len(f["sha256"]) == 64 for f in listed)
         check(f"{m['name']}/{r['id']}: entry {r.get('entry', 'model.safetensors')} and publisher.json are checkpoint files, all pinned",
               r.get("entry", "model.safetensors") in paths and "publisher.json" in paths and fixed, sorted(paths)[:3])
-fe = flare_recipe("qwen3.8-flash-next", "hyperflare-gb202")
-check("Flash-Next gb202 is started on its own single core file", fe.get("entry") == "qwen3.8-flash-next-tp1-c16-mtp5.safetensors", fe.get("entry"))
+
+# the NVIDIA cores are signed by the nvidia publisher: every recipe approves that publisher and the sha256 of its public key
+_NV_FP = "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6"
+for m in flare_cat["models"]:
+    for r in m["recipes"]:
+        a = r.get("args", [])
+        check(f"{m['name']}/{r['id']}: --dangerously-approve-key is the nvidia publisher key and --dangerously-accept-publisher is nvidia",
+              a[a.index("--dangerously-approve-key") + 1:][:1] == [_NV_FP] and a[a.index("--dangerously-accept-publisher") + 1:][:1] == ["nvidia"], a)
+        check(f"{m['name']}/{r['id']}: needs flare 0.7.10 or newer", r["package_min_version"] == "0.7.10", r["package_min_version"])
+for mname in ("deepseek-v4.1-flash", "amazon-ergo"):
+    g3 = flare_recipe(mname, "hyperflare-gb300")["requires"]
+    check(f"{mname} gb300 recipe is for GB300 on ARM64, Linux and Windows, and needs at least 240,000 MB of device memory and host memory to map the rest",
+          g3["gpu"]["platform"] == ["gb300"] and g3.get("arch") == ["aarch64"] and set(g3["os"]) == {"linux", "windows"}
+          and g3.get("vram_mb_min", 0) >= 240000 and g3.get("ram_mb_min", 0) >= 300000, g3)
+check("DeepSeek and Ergo run from the nvidia cores, one checkpoint each",
+      flare_cat["checkpoints"]["deepseek-v4.1-flash/hyperflare-gb300"]["repo"] == "nvidia/DeepSeek-V4.1-Flash-1214-FP4-Local"
+      and flare_cat["checkpoints"]["amazon-ergo/hyperflare-gb300"]["repo"] == "nvidia/Amazon-Ergo-FP4-Local")
 
 print("\n%d/%d passed" % (sum(results), len(results)))
 sys.exit(0 if all(results) else 1)

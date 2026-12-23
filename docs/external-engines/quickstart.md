@@ -60,13 +60,14 @@ CACHE=/data/agent-cache
 # engine: download, check the sha256, unpack into engine_dir
 curl -L -o flare.tgz "<engine.files[0].url>"
 echo "<engine.files[0].sha256>  flare.tgz" | sha256sum -c -
-mkdir -p $CACHE/engine/hyperflare-0.7.5 && tar -xzf flare.tgz -C $CACHE/engine/hyperflare-0.7.5
+mkdir -p $CACHE/engine/hyperflare-0.7.10 && tar -xzf flare.tgz -C $CACHE/engine/hyperflare-0.7.10
 
 # checkpoint: the whole repo at the pinned commit, as plain files
 hf download <checkpoint.repo> --revision <checkpoint.revision> --local-dir $CACHE/checkpoints/qwen4-gb202
 
-# extra files go into the same folder
-curl -L -o $CACHE/checkpoints/qwen4-gb202/publisher.json "<checkpoint.extra[0].url>"
+# extra files go into the same folder, only when the catalog's checkpoint.extra is not empty: the Qwen4 gb202, DeepSeek
+# and Ergo checkpoints have none (their publisher.json is in the repo), the Qwen4 gb10 checkpoint lists its publisher.json
+curl -L -o $CACHE/checkpoints/<your folder>/publisher.json "<checkpoint.extra[0].url>"
 ```
 
 - Use `--local-dir`. The Hugging Face cache folder (`snapshots/...`) holds links, which HyperFlare does not accept.
@@ -79,7 +80,7 @@ curl -L -o $CACHE/checkpoints/qwen4-gb202/publisher.json "<checkpoint.extra[0].u
 curl -X POST "http://127.0.0.1:8080/models/load?wait=1" -H "Content-Type: application/json" -d '{
   "model": "qwen4-35b-a3b",
   "recipe": "hyperflare-gb202-tp1",
-  "engine_dir": "/data/agent-cache/engine/hyperflare-0.7.5",
+  "engine_dir": "/data/agent-cache/engine/hyperflare-0.7.10",
   "model_path": "/data/agent-cache/checkpoints/qwen4-gb202"
 }'
 ```

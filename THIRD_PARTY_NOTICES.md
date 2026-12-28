@@ -67,8 +67,6 @@ These come from upstream llama.cpp. The files keep the notices or attributions s
 | `ggml/src/ggml-cpu/kleidiai/` | glue code for Arm KleidiAI | MIT | Copyright 2025 / 2025-2026 Arm Limited and/or its affiliates | `GGML_CPU_KLEIDIAI` |
 | `ggml/src/ggml-sycl/`, `ggml/include/ggml-sycl.h` | SYCL backend | MIT; 35 files also carry a "Part of the LLVM Project" notice under Apache-2.0 WITH LLVM-exception | Copyright (C) 2024-2026 Intel Corporation; Copyright (C) 2025 Codeplay Software Ltd. (`quantize.hpp`, `quants.hpp`) | `GGML_SYCL` |
 | `ggml/src/ggml-openvino/` | OpenVINO backend | 12 of the 129 files are Apache-2.0 (SPDX in the files); the others carry no header and fall under the llama.cpp MIT license | Copyright (C) 2018-2024 / 2018-2026 Intel Corporation (in those 12 files) | `GGML_OPENVINO` |
-| `ggml/src/ggml-hexagon/htp/hmx-utils.h` | ported from haozixu/htp-ops-lib (`include/dsp/hmx_utils.h`) | The upstream repository publishes no license | haozixu | `GGML_HEXAGON` |
-| `ggml/src/ggml-et/ggml-et.cpp` | code adapted from ainekko/et-platform | see the et-platform project | ainekko | `GGML_ET` |
 | `examples/sycl/`, `scripts/install-oneapi.bat` | SYCL example and setup scripts | MIT | Copyright (C) 2024-2026 Intel Corporation | not compiled |
 | `examples/llama.android/gradlew`, `examples/llama.android/gradle/wrapper/gradle-wrapper.jar` | Gradle wrapper script and binary | Apache-2.0 | Copyright 2015 the original author or authors (`gradlew`) | not compiled |
 | `tools/mtmd/legacy-models/minicpmv-convert-image-encoder-to-gguf.py` | conversion script | Apache-2.0 | Copyright 2024 Google AI and The HuggingFace Team | not compiled |

@@ -6,8 +6,6 @@
 # ggml-org/ggml-cann        : hipudding
 # ggml-org/ggml-cpu         : angt, chaxu01, ggerganov, max-krasnyansky, taronaeo
 # ggml-org/ggml-cuda        : am17an, anujj, gaugarg-nv, IMbackK, JohannesGaessler, ORippler, thelittlefireman, ynankani
-# ggml-org/ggml-et          : marty1885
-# ggml-org/ggml-hexagon     : lhez, max-krasnyansky
 # ggml-org/ggml-hip         : IMbackK, thelittlefireman
 # ggml-org/ggml-hrx         : AaronStGeorge, Geramy, IMbackK, pwilkin
 # ggml-org/ggml-metal       : forforever73, ggerganov, jhen0409, masterFoad
@@ -38,7 +36,6 @@
 /common/ngram-map.*                     @srogmann
 /conversion/                            @CISC
 /convert_*.py                           @CISC
-/docs/backend/snapdragon/               @ggml-org/ggml-hexagon
 /examples/                              @ggml-org/llama-examples
 /examples/debug/                        @danbev @pwilkin
 /examples/diffusion/                    @am17an
@@ -55,10 +52,8 @@
 /ggml/src/ggml-cpu/spacemit/            @alex-spacemit
 /ggml/src/ggml-cuda/                    @ggml-org/ggml-cuda
 /ggml/src/ggml-cuda/vendors/hip.h       @IMbackK
-/ggml/src/ggml-hexagon/                 @ggml-org/ggml-hexagon
 /ggml/src/ggml-hip/                     @ggml-org/ggml-hip
 /ggml/src/ggml-hrx/                     @ggml-org/ggml-hrx @AaronStGeorge @Geramy @IMbackK @pwilkin
-/ggml/src/ggml-et/                      @marty1885
 /ggml/src/ggml-impl.h                   @ggerganov
 /ggml/src/ggml-metal/                   @ggml-org/ggml-metal
 /ggml/src/ggml-opencl/                  @ggml-org/ggml-opencl
@@ -81,7 +76,6 @@
 /scripts/gen*                           @ggerganov
 /scripts/get*                           @ggerganov
 /scripts/sync*                          @ggerganov
-/scripts/snapdragon/                    @ggml-org/ggml-hexagon
 /src/                                   @ggml-org/llama-base
 /src/llama-adapter.*                    @CISC
 /src/llama-arch.*                       @CISC

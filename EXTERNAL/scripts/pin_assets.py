@@ -37,6 +37,18 @@ class Unreachable(Exception):
     pass
 
 
+def hf_reason(code):
+    """Why Hugging Face refused. It answers 401 both for a private repo and for one that does not exist, so without a
+    token the two cannot be told apart; say what is known."""
+    if code in (401, 403):
+        if os.environ.get("HF_TOKEN"):
+            return "the HF_TOKEN in use has no access to this repo, or the repo does not exist"
+        return "needs a Hugging Face token (HF_TOKEN is not set): private or gated repo, or the repo does not exist"
+    if code == 404:
+        return "the pinned commit or file was not found"
+    return "unexpected answer"
+
+
 def get(url, method="GET"):
     h = {"User-Agent": "pin_assets"}
     if os.environ.get("HF_TOKEN") and url.startswith(HF):
@@ -44,7 +56,7 @@ def get(url, method="GET"):
     try:
         return urllib.request.urlopen(urllib.request.Request(url, headers=h, method=method), timeout=120)
     except urllib.error.HTTPError as e:
-        msg = f"{method} {url}: HTTP {e.code} {e.reason}" + (" (private or gated repo: set HF_TOKEN)" if e.code in (401, 403) else "")
+        msg = f"{method} {url}: HTTP {e.code} {e.reason}" + (f": {hf_reason(e.code)}" if url.startswith(HF) else "")
         if e.code in (401, 403, 404):
             raise Unreachable(msg)
         sys.exit(msg)

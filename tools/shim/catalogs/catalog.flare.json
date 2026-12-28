@@ -191,6 +191,70 @@
       ]
     },
     {
+      "name": "nemotron-3.6-bolt-74b-a12b",
+      "modalities": [
+        "text",
+        "image"
+      ],
+      "source_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.6-Bolt-74B-A12B-24GB",
+      "recipes": [
+        {
+          "id": "hyperflare-gb202-tp1",
+          "engine": "hyperflare",
+          "package_min_version": "0.7.11",
+          "requires": {
+            "os": [
+              "linux",
+              "windows"
+            ],
+            "gpu": {
+              "platform": [
+                "gb202"
+              ]
+            },
+            "vram_mb_min": 26000
+          },
+          "args": [
+            "--dangerously-approve-key",
+            "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
+            "--dangerously-accept-publisher",
+            "nvidia"
+          ],
+          "notes": "Not run. Same weight size as the gb10 core (21.7 GiB repo); the 26,000 MB floor is taken from the gb10 run.",
+          "checkpoint": "nemotron-3.6-bolt-74b-a12b/hyperflare-gb202-tp1"
+        },
+        {
+          "id": "hyperflare-gb10",
+          "engine": "hyperflare",
+          "package_min_version": "0.7.11",
+          "requires": {
+            "os": [
+              "linux",
+              "windows"
+            ],
+            "arch": [
+              "aarch64"
+            ],
+            "gpu": {
+              "platform": [
+                "gb10"
+              ],
+              "integrated": true
+            },
+            "vram_mb_min": 26000
+          },
+          "args": [
+            "--dangerously-approve-key",
+            "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
+            "--dangerously-accept-publisher",
+            "nvidia"
+          ],
+          "notes": "Run on a 128 GB GB10 system (Windows ARM64, flare 0.7.11, 2026-12-27, concurrency 2): 23.7 GiB model memory, 24.15 GiB loaded plus a 1.3 GiB KV cache; text and image requests answered. The 26,000 MB floor is set from that run.",
+          "checkpoint": "nemotron-3.6-bolt-74b-a12b/hyperflare-gb10"
+        }
+      ]
+    },
+    {
       "name": "deepseek-v4.1-flash",
       "modalities": [
         "text",
@@ -350,6 +414,54 @@
           "path": "publisher.json",
           "size": 465,
           "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f"
+        }
+      ]
+    },
+    "nemotron-3.6-bolt-74b-a12b/hyperflare-gb202-tp1": {
+      "repo": "nvidia/NVIDIA-Nemotron-3.6-Bolt-74B-A12B-24GB",
+      "revision": "b38e2e79df8787976f3a41373e33a1d1d22b0624",
+      "track": "gb202",
+      "files": 94,
+      "bytes": 23281446276,
+      "manifest_sha256": "1945dab9874778516d5be3abca9c8f4b08bf3e2f47c619affc225ed1f8a591ee",
+      "required": [
+        {
+          "path": "model.safetensors",
+          "size": 19165847,
+          "sha256": "1e328fa7670ba3275d281d7129c941cdd55507f783f8293ee4305114257b4d72"
+        }
+      ],
+      "extra": [
+        {
+          "path": "publisher.json",
+          "size": 465,
+          "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f",
+          "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
+          "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d"
+        }
+      ]
+    },
+    "nemotron-3.6-bolt-74b-a12b/hyperflare-gb10": {
+      "repo": "nvidia/NVIDIA-Nemotron-3.6-Bolt-74B-A12B-24GB",
+      "revision": "53cfc3d153dcb5767488a2dfd00f2461ab10cd4f",
+      "track": "gb10",
+      "files": 94,
+      "bytes": 23282264700,
+      "manifest_sha256": "9bf1a7b73a27e6223a346340404f5e7ec0e3d0895d8f9b13010ece56dc5cd354",
+      "required": [
+        {
+          "path": "model.safetensors",
+          "size": 19206807,
+          "sha256": "f876c9cd2534ef557f93f8ffb16adfebe4cc1934e2eabfe7d645ae0bdd8c5fdb"
+        }
+      ],
+      "extra": [
+        {
+          "path": "publisher.json",
+          "size": 465,
+          "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f",
+          "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
+          "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d"
         }
       ]
     }

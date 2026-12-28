@@ -9,14 +9,23 @@ Engine packages (every OS and architecture): download the archive, compare its s
 read the engine program out of the archive in memory and compare its sha256 with exe_sha256.
 Checkpoints: list the repo at the pinned commit with the Hugging Face tree API and compare the file count, the byte
 total, manifest_sha256, and each required and extra file (size and sha256; a file that is not in LFS is downloaded
-and hashed). No token is sent: a private repo is reported as unreachable, not skipped silently.
+and hashed). A token is sent only when HF_TOKEN is set (to Hugging Face only); without one a private repo is
+reported as a failure that names the cause (token missing, token without access, commit not found), not
+skipped silently.
 Needs network. Exit status 1 when anything differs or cannot be reached.
 """
-import hashlib, io, json, re, sys, tarfile, urllib.error, urllib.parse, urllib.request, zipfile
+import hashlib, io, json, os, re, sys, tarfile, urllib.error, urllib.parse, urllib.request, zipfile
 
 HF = "https://huggingface.co"
 SKIP = re.compile(r"(^|/)(\.gitattributes|[^/]*\.md)$")
 bad = ok = 0
+
+
+def headers(url):
+    h = {"User-Agent": "verify_catalog"}
+    if os.environ.get("HF_TOKEN") and url.startswith(HF):
+        h["Authorization"] = "Bearer " + os.environ["HF_TOKEN"]
+    return h
 
 
 def report(good, what, detail=""):
@@ -30,9 +39,21 @@ def report(good, what, detail=""):
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "verify_catalog"})
+    req = urllib.request.Request(url, headers=headers(url))
     with urllib.request.urlopen(req, timeout=300) as r:
         return r.read()
+
+
+def hf_reason(code):
+    """Why Hugging Face refused. It answers 401 both for a private repo and for one that does not exist, so without a
+    token the two cannot be told apart; say what is known."""
+    if code in (401, 403):
+        if os.environ.get("HF_TOKEN"):
+            return "the HF_TOKEN in use has no access to this repo, or the repo does not exist"
+        return "needs a Hugging Face token (HF_TOKEN is not set): private or gated repo, or the repo does not exist"
+    if code == 404:
+        return "the pinned commit or file was not found"
+    return "unexpected answer"
 
 
 def sha(b):
@@ -73,7 +94,7 @@ def tree(repo, rev):
     url = f"{HF}/api/models/{repo}/tree/{rev}?recursive=1"
     out = {}
     while url:
-        req = urllib.request.Request(url, headers={"User-Agent": "verify_catalog"})
+        req = urllib.request.Request(url, headers=headers(url))
         with urllib.request.urlopen(req, timeout=120) as r:
             for x in json.load(r):
                 if x["type"] == "file":
@@ -97,7 +118,7 @@ def verify_checkpoints(cat):
         try:
             files = tree(repo, rev)
         except urllib.error.HTTPError as e:
-            report(False, label, f"{repo}@{rev[:12]}: HTTP {e.code} (private or gated, or the commit is gone)")
+            report(False, label, f"{repo}@{rev[:12]}: HTTP {e.code}: {hf_reason(e.code)}")
             continue
         lines, count, total, by_path = [], 0, 0, {}
         for path, x in sorted(files.items()):
@@ -119,7 +140,7 @@ def verify_checkpoints(cat):
             try:
                 x = tree(r2, v2).get(f.get("source_path", f["path"]))
             except urllib.error.HTTPError as e:
-                report(False, label + f" extra {f['path']}", f"{r2}@{v2[:12]}: HTTP {e.code}")
+                report(False, label + f" extra {f['path']}", f"{r2}@{v2[:12]}: HTTP {e.code}: {hf_reason(e.code)}")
                 continue
             got = (x["size"], file_sha(r2, v2, x)) if x else None
             report(got == (f["size"], f["sha256"]), label + f" extra {f['path']} ({r2}@{v2[:12]})", got)

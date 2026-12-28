@@ -76,6 +76,7 @@ The server does not verify the rest of the checkpoint; the app must, before it p
 | Model | Recipes |
 |---|---|
 | `qwen4-35b-a3b` | `hyperflare-gb202-tp1`, `hyperflare-gb10` |
+| `nemotron-3.6-bolt-74b-a12b` | `hyperflare-gb202-tp1`, `hyperflare-gb10` |
 | `deepseek-v4.1-flash` | `hyperflare-gb300` |
 | `amazon-ergo` | `hyperflare-gb300` |
 

@@ -60,7 +60,7 @@ CACHE=/data/agent-cache
 # engine: download, check the sha256, unpack into engine_dir
 curl -L -o flare.tgz "<engine.files[0].url>"
 echo "<engine.files[0].sha256>  flare.tgz" | sha256sum -c -
-mkdir -p $CACHE/engine/hyperflare-0.7.10 && tar -xzf flare.tgz -C $CACHE/engine/hyperflare-0.7.10
+mkdir -p $CACHE/engine/hyperflare-0.7.11 && tar -xzf flare.tgz -C $CACHE/engine/hyperflare-0.7.11
 
 # checkpoint: the whole repo at the pinned commit, as plain files
 hf download <checkpoint.repo> --revision <checkpoint.revision> --local-dir $CACHE/checkpoints/qwen4-gb202
@@ -80,7 +80,7 @@ curl -L -o $CACHE/checkpoints/<your folder>/publisher.json "<checkpoint.extra[0]
 curl -X POST "http://127.0.0.1:8080/models/load?wait=1" -H "Content-Type: application/json" -d '{
   "model": "qwen4-35b-a3b",
   "recipe": "hyperflare-gb202-tp1",
-  "engine_dir": "/data/agent-cache/engine/hyperflare-0.7.10",
+  "engine_dir": "/data/agent-cache/engine/hyperflare-0.7.11",
   "model_path": "/data/agent-cache/checkpoints/qwen4-gb202"
 }'
 ```

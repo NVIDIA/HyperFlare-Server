@@ -125,8 +125,8 @@ Two forms.
 **Recipe form** (with a catalog). Used when the model is a catalog model and the body has `recipe`, `engine`, `engine_dir`, `model_path`, `n_ctx`, `max_concurrency` or `ready_timeout_s`, or when the router does not know the model yet.
 ```json
 {"model":"qwen4-35b-a3b",
- "engine_dir":"C:\\agent\\cache\\engine\\hyperflare-0.7.10",
- "model_path":"C:\\agent\\cache\\checkpoints\\Qwen4-35B-A3B-FP4-Local\\e3026ce1",
+ "engine_dir":"C:\\agent\\cache\\engine\\hyperflare-0.7.11",
+ "model_path":"C:\\agent\\cache\\checkpoints\\Qwen4-35B-A3B-FP4-Local\\da7b8064",
  "recipe":"hyperflare-gb202-tp1",
  "max_concurrency":4,
  "ready_timeout_s":600}
@@ -239,22 +239,22 @@ Plain list:
  "host":{"os":"windows","arch":"x86_64","gpus":[...]},
  "data":[{"name":"qwen4-35b-a3b","default_recipe":"hyperflare-gb202-tp1","recipes":[
    {"id":"hyperflare-gb202-tp1","engine":"hyperflare","compatible":true,
-    "package":"hyperflare","package_version":"0.7.10",
+    "package":"hyperflare","package_version":"0.7.11",
     "limits":{"n_ctx":{"supported":false},"max_concurrency":{"supported":true,"max":8}},
-    "assets":{"files":82,"bytes":93968261581}}]}]}
+    "assets":{"files":82,"bytes":93968260806}}]}]}
 ```
 With `?model=qwen4-35b-a3b&recipe=hyperflare-gb202-tp1&assets=1` the recipe's `assets` also has:
 ```json
-"engine":{"id":"engine:hyperflare@0.7.10","package":"hyperflare","version":"0.7.10",
+"engine":{"id":"engine:hyperflare@0.7.11","package":"hyperflare","version":"0.7.11",
   "files":[{"path":"flare-windows-amd64.zip",
-            "url":"https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.10/flare-windows-amd64.zip",
-            "sha256":"fd41d3a9...ee19","size":57041028}],
-  "expand":{"archive":"zip","exe":"flare/flare.exe","exe_sha256":"b784becd...0874"}},
+            "url":"https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.11/flare-windows-amd64.zip",
+            "sha256":"a35d4300...c62c","size":57249335}],
+  "expand":{"archive":"zip","exe":"flare/flare.exe","exe_sha256":"bff898ee...4e0f"}},
 "checkpoint":{"id":"checkpoint:qwen4-35b-a3b/hyperflare-gb202-tp1",
-  "repo":"nvidia/Qwen4-35B-A3B-FP4-Local","revision":"e3026ce1997c90001f291f1674bd84cec88476e3",
-  "files":82,"bytes":93968261581,"manifest_sha256":"...",
+  "repo":"nvidia/Qwen4-35B-A3B-FP4-Local","revision":"da7b8064d33171cf1f5b274b5172f35cd9bb394d",
+  "files":82,"bytes":93968260806,"manifest_sha256":"...",
   "required":[{"path":"model.safetensors",
-               "url":"https://huggingface.co/nvidia/Qwen4-35B-A3B-FP4-Local/resolve/e3026ce1.../model.safetensors",
+               "url":"https://huggingface.co/nvidia/Qwen4-35B-A3B-FP4-Local/resolve/da7b8064.../model.safetensors",
                "size":22945386,"sha256":"..."},
               {"path":"publisher.json","url":"...","size":465,"sha256":"..."}],
   "extra":[]}
@@ -307,9 +307,9 @@ Error types of the catalog layer:
 - Checkpoint revisions are frozen: 4 checkpoints, 40-hex commit ids, exact repo totals and a manifest hash. `scripts/pin_assets.py` pins a recipe that names `artifact` (repo) and a branch or commit in `revision`, and removes both from the recipe afterwards. `HF_TOKEN` in the environment is used for a gated or private repo. A checkpoint is the whole branch at one commit, with every deployment: Qwen4 `gb202-beta` is 82 files, 87.5 GiB (a single-GPU run reads about 33 GiB of it); Qwen4 `gb10` is 55 files, 56.5 GiB; DeepSeek `gb300` is 57 files, 462.3 GiB; Ergo `gb300` is 71 files, 552.2 GiB.
 - **One command, per-recipe inputs.** All recipes share the engine command below. What differs per recipe is `entry` and the checkpoint's files:
   - `model.safetensors` is the default `entry`, and every recipe uses it. Flare picks the deployment (`tp1`, `tp1-pool`, ...) inside the core itself, so the recipe id is only a label.
-  - `publisher.json` is in `required` for Qwen4 `gb202-beta`, DeepSeek and Ergo (the branch holds the `nvidia` profile, 465 bytes). The Qwen4 `gb10` branch holds none, so its checkpoint lists the `gb202-beta` commit's `publisher.json` (same repo, revision `e3026ce1...`) under `extra`; the agent adds it to the folder after the repo download.
+  - `publisher.json` is in `required` for Qwen4 `gb202-beta`, DeepSeek and Ergo (the branch holds the `nvidia` profile, 465 bytes). The Qwen4 `gb10` branch holds none, so its checkpoint lists the `gb202-beta` commit's `publisher.json` (same repo, revision `da7b8064...`) under `extra`; the agent adds it to the folder after the repo download.
   - The catalog test checks that each recipe's entry and `publisher.json` are in `required` or `extra`, with a pinned revision and sha256, and that the catalog file stays small (it was 183 KB with every file listed, it is 11 KB now).
-- **Verified by a real run: none of the current recipes.** The only real run (RTX 5090, 2026-12-18) was Qwen4 `gb202` on the earlier `local-inference-lab` core with Flare 0.7.4. The four recipes in this catalog (Flare 0.7.10, `nvidia` cores) have the right inputs by the catalog check and by `EXTERNAL/scripts/verify_catalog.py` (every pin matches Hugging Face and GitHub), but were not loaded. DeepSeek and Ergo need a GB300 DGX Station; the Windows entries for them are untested, and the cores' READMEs document Linux ARM64 only. The `--dangerously-*` flags were checked against the cores' `publisher.json` and payload manifest, not by a load.
+- **Verified by a real run: none of the current recipes.** The only real run (RTX 5090, 2026-12-18) was Qwen4 `gb202` on the earlier `local-inference-lab` core with Flare 0.7.4. The four recipes in this catalog (Flare 0.7.11, `nvidia` cores) have the right inputs by the catalog check and by `EXTERNAL/scripts/verify_catalog.py` (every pin matches Hugging Face and GitHub), but were not loaded. DeepSeek and Ergo need a GB300 DGX Station; the Windows entries for them are untested, and the cores' READMEs document Linux ARM64 only. The `--dangerously-*` flags were checked against the cores' `publisher.json` and payload manifest, not by a load.
 
 ### Matrix of models by hardware
 Generated from the recipes' `requires`: OS, architecture, GPU platform, name, `integrated`, `vram_mb_min` against `usable_mb`, `ram_mb_min` against host RAM. F = a HyperFlare recipe is offered, `none` = no recipe is offered. This is what the catalog offers, not what is verified (see the note above). The Flash-Next rows were removed with the Flash-Next recipes, and the Qwen4 and GB300 rows and the two DGX Station columns were updated by hand for this catalog; the Station columns assume the GB300 is found through the PnP device list (Windows) or sysfs (Linux) and are not measured.
@@ -366,7 +366,7 @@ The router talks to an external engine only through these, on `127.0.0.1:<port>`
 | `POST /v1/chat/completions` and other OpenAI routes | Receive the proxied requests. |
 
 ## 7. Test results
-Real Flare through the router: `EXTERNAL/tests/flare_e2e_test.py` (Windows x64 CPU router build, Flare 0.7.4, RTX 5090, Qwen4 `gb202` checkpoint at `ca74a193`, the earlier `local-inference-lab` core; the catalog now pins `nvidia/Qwen4-35B-A3B-FP4-Local` `gb202-beta` at `e3026ce1`, which this test has not been run against, folders prepared by the caller, no network): catalog and folder checks, three load errors, load, `loaded` status, chat ("Four"), refusal of a second load, unload, reload from the remembered folders, unload; the checkpoint folder is untouched. **15 of 15 pass** (2026-12-18); the load with `?wait=1` took 14 s. Without `?wait=1` the first run of this test showed the call returning at once with status `loading`, which is how the waiting note above came to be written.
+Real Flare through the router: `EXTERNAL/tests/flare_e2e_test.py` (Windows x64 CPU router build, Flare 0.7.4, RTX 5090, Qwen4 `gb202` checkpoint at `ca74a193`, the earlier `local-inference-lab` core; the catalog now pins `nvidia/Qwen4-35B-A3B-FP4-Local` `gb202-beta` at `da7b8064`, which this test has not been run against, folders prepared by the caller, no network): catalog and folder checks, three load errors, load, `loaded` status, chat ("Four"), refusal of a second load, unload, reload from the remembered folders, unload; the checkpoint folder is untouched. **15 of 15 pass** (2026-12-18); the load with `?wait=1` took 14 s. Without `?wait=1` the first run of this test showed the call returning at once with status `loading`, which is how the waiting note above came to be written.
 
 Windows x64 CPU build (commit `f5a9d8f1d`). These ran before the rebase onto `faf42601d` and were not repeated after it (upstream changed only llama.cpp catalog files and 2 lines of this file).
 
@@ -386,4 +386,4 @@ Earlier baselines on this branch (before the redesign): `api_test.py` (stock rou
 ### Hardware measurements that still hold
 - **Linux DGX Spark 128 GB (2026-12-16):** one GPU `NVIDIA GB10`, `pci_device_id` `0x2e12`, `integrated` true, `vram_mb` 124,607 (all host RAM), found through sysfs; the three `gb10` recipes resolve compatible.
 - **Windows ARM64 GB10 system 128 GB:** `usable_mb` 112,301 (see the table under `GET /hardware`).
-- **DGX Station (Windows ARM64, RTX PRO 6000 and GB300):** DXGI lists only the PRO 6000, so the GB300 (`0x31c2`) is read from the PnP device list. GPUs are ordered as CUDA orders them (GB300 first), the number Flare takes in `--gpus`. Under Windows, Flare on the GB300 fails to allocate model memory (`cuMemCreate(host)`), that was seen with Flare 0.7.4 (with `--embedding-table-storage ram` it fails with `CUDA_ERROR_OUT_OF_MEMORY`, with `disk` with `CUDA_ERROR_INVALID_VALUE`). The `gb300` recipes (DeepSeek, Ergo) are now offered on Windows as well as Linux at the catalog owner's request; that is untested with Flare 0.7.10.
+- **DGX Station (Windows ARM64, RTX PRO 6000 and GB300):** DXGI lists only the PRO 6000, so the GB300 (`0x31c2`) is read from the PnP device list. GPUs are ordered as CUDA orders them (GB300 first), the number Flare takes in `--gpus`. Under Windows, Flare on the GB300 fails to allocate model memory (`cuMemCreate(host)`), that was seen with Flare 0.7.4 (with `--embedding-table-storage ram` it fails with `CUDA_ERROR_OUT_OF_MEMORY`, with `disk` with `CUDA_ERROR_INVALID_VALUE`). The `gb300` recipes (DeepSeek, Ergo) are now offered on Windows as well as Linux at the catalog owner's request; that is untested with Flare 0.7.11.

@@ -241,15 +241,17 @@
               ],
               "integrated": true
             },
-            "vram_mb_min": 26000
+            "vram_mb_min": 36000
           },
           "args": [
+            "--memory-limit",
+            "32G",
             "--dangerously-approve-key",
             "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
             "--dangerously-accept-publisher",
             "nvidia"
           ],
-          "notes": "Run on a 128 GB GB10 system (Windows ARM64, flare 0.7.11, 2026-12-27, concurrency 2): 23.7 GiB model memory, 24.15 GiB loaded plus a 1.3 GiB KV cache; text and image requests answered. The 26,000 MB floor is set from that run.",
+          "notes": "--memory-limit 32G: on Windows flare otherwise uses at most 50% of unified memory, too little for this 24 GiB core on 64 GB systems.",
           "checkpoint": "nemotron-3.6-bolt-74b-a12b/hyperflare-gb10"
         }
       ]

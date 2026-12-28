@@ -130,11 +130,6 @@ OpenCL:
             - ggml/include/ggml-opencl.h
             - ggml/src/ggml-opencl/**
             - docs/backend/OPENCL.md
-Hexagon:
-    - changed-files:
-        - any-glob-to-any-file:
-            - ggml/include/ggml-hexagon.h
-            - ggml/src/ggml-hexagon/**
 WebGPU:
     - changed-files:
         - any-glob-to-any-file:

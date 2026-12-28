@@ -255,6 +255,70 @@
       ]
     },
     {
+      "name": "qwen3.8-flash-next",
+      "modalities": [
+        "text",
+        "image"
+      ],
+      "source_url": "https://huggingface.co/nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "recipes": [
+        {
+          "id": "hyperflare-gb202-tp1",
+          "engine": "hyperflare",
+          "package_min_version": "0.7.11",
+          "requires": {
+            "os": [
+              "linux",
+              "windows"
+            ],
+            "gpu": {
+              "platform": [
+                "gb202"
+              ]
+            },
+            "vram_mb_min": 90000
+          },
+          "args": [
+            "--dangerously-approve-key",
+            "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
+            "--dangerously-accept-publisher",
+            "nvidia"
+          ],
+          "notes": "Not run. The 90,000 MB floor limits the recipe to 96 GB GPUs (RTX PRO 6000); the gb202 core also has a pool deployment, which was not measured on smaller GPUs.",
+          "checkpoint": "qwen3.8-flash-next/hyperflare-gb202-tp1"
+        },
+        {
+          "id": "hyperflare-gb10",
+          "engine": "hyperflare",
+          "package_min_version": "0.7.11",
+          "requires": {
+            "os": [
+              "linux",
+              "windows"
+            ],
+            "arch": [
+              "aarch64"
+            ],
+            "gpu": {
+              "platform": [
+                "gb10"
+              ],
+              "integrated": true
+            },
+            "vram_mb_min": 90000
+          },
+          "args": [
+            "--dangerously-approve-key",
+            "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
+            "--dangerously-accept-publisher",
+            "nvidia"
+          ],
+          "notes": "Run on a 128 GB GB10 system (Windows ARM64, flare 0.7.11, 2026-12-28, concurrency 2): flare picked the gb10-tp1-pool deployment (gb10-tp1 needs 70.78 GiB, more than its default 50% unified-memory budget of 54.83 GiB) and used about 54 GiB: 13.9 GiB model memory, 26.8 GiB embedding tables in RAM, an 11.37 GiB expert pool and a 1.9 GiB KV cache, streaming the other experts from disk; text and image requests answered. The 90,000 MB floor limits the recipe to 128 GB systems.",
+          "checkpoint": "qwen3.8-flash-next/hyperflare-gb10"
+        }
+      ]
+    },
+    {
       "name": "deepseek-v4.1-flash",
       "modalities": [
         "text",
@@ -453,6 +517,54 @@
           "path": "model.safetensors",
           "size": 19206807,
           "sha256": "f876c9cd2534ef557f93f8ffb16adfebe4cc1934e2eabfe7d645ae0bdd8c5fdb"
+        }
+      ],
+      "extra": [
+        {
+          "path": "publisher.json",
+          "size": 465,
+          "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f",
+          "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
+          "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d"
+        }
+      ]
+    },
+    "qwen3.8-flash-next/hyperflare-gb202-tp1": {
+      "repo": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "revision": "6395b390d985fa88cac6e5fea460db3f713b5823",
+      "track": "gb202",
+      "files": 96,
+      "bytes": 183116973418,
+      "manifest_sha256": "0157ec906c19dcdf18f5640306166293d1271e66133b77fdf1d721f8c227f599",
+      "required": [
+        {
+          "path": "model.safetensors",
+          "size": 22467344,
+          "sha256": "18a07afe51d5ac633d0b6359e7425dcc3f0da39f1c5300bf23699976b5a5cbff"
+        }
+      ],
+      "extra": [
+        {
+          "path": "publisher.json",
+          "size": 465,
+          "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f",
+          "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
+          "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d"
+        }
+      ]
+    },
+    "qwen3.8-flash-next/hyperflare-gb10": {
+      "repo": "nvidia/Qwen3.8-Flash-Next-FP4-Local",
+      "revision": "b6a3612f085f4458291cf74f16a2dddf32eedb94",
+      "track": "gb10",
+      "files": 96,
+      "bytes": 183140455395,
+      "manifest_sha256": "efc935e2f93f63d5fb22ec59c8ef1e38ebd57dca7168c09983e9c2f80c2e6208",
+      "required": [
+        {
+          "path": "model.safetensors",
+          "size": 22336272,
+          "sha256": "5ce236ecb6b5843835ff9bd740fa3a9c53c27806559589decb70b38db098df23"
         }
       ],
       "extra": [

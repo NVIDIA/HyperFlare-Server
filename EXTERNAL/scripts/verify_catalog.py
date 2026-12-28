@@ -9,14 +9,22 @@ Engine packages (every OS and architecture): download the archive, compare its s
 read the engine program out of the archive in memory and compare its sha256 with exe_sha256.
 Checkpoints: list the repo at the pinned commit with the Hugging Face tree API and compare the file count, the byte
 total, manifest_sha256, and each required and extra file (size and sha256; a file that is not in LFS is downloaded
-and hashed). No token is sent: a private repo is reported as unreachable, not skipped silently.
+and hashed). A token is sent only when HF_TOKEN is set (to Hugging Face only); without one a private repo is
+reported as unreachable, not skipped silently.
 Needs network. Exit status 1 when anything differs or cannot be reached.
 """
-import hashlib, io, json, re, sys, tarfile, urllib.error, urllib.parse, urllib.request, zipfile
+import hashlib, io, json, os, re, sys, tarfile, urllib.error, urllib.parse, urllib.request, zipfile
 
 HF = "https://huggingface.co"
 SKIP = re.compile(r"(^|/)(\.gitattributes|[^/]*\.md)$")
 bad = ok = 0
+
+
+def headers(url):
+    h = {"User-Agent": "verify_catalog"}
+    if os.environ.get("HF_TOKEN") and url.startswith(HF):
+        h["Authorization"] = "Bearer " + os.environ["HF_TOKEN"]
+    return h
 
 
 def report(good, what, detail=""):
@@ -30,7 +38,7 @@ def report(good, what, detail=""):
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "verify_catalog"})
+    req = urllib.request.Request(url, headers=headers(url))
     with urllib.request.urlopen(req, timeout=300) as r:
         return r.read()
 
@@ -73,7 +81,7 @@ def tree(repo, rev):
     url = f"{HF}/api/models/{repo}/tree/{rev}?recursive=1"
     out = {}
     while url:
-        req = urllib.request.Request(url, headers={"User-Agent": "verify_catalog"})
+        req = urllib.request.Request(url, headers=headers(url))
         with urllib.request.urlopen(req, timeout=120) as r:
             for x in json.load(r):
                 if x["type"] == "file":

@@ -47,47 +47,47 @@
   },
   "packages": {
     "hyperflare": {
-      "version": "0.7.10",
+      "version": "0.7.11",
       "artifacts": [
         {
           "os": "linux",
           "arch": "x86_64",
-          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.10/flare-linux-amd64.tgz",
-          "sha256": "b99f63ca693f8661dc735ec76a7c11305f94a763f72a97af4ebd8a1121d94c2e",
+          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.11/flare-linux-amd64.tgz",
+          "sha256": "42e323ca5b16674594d5176591e958c3f06c912770968f8cae5d0484741f4a03",
           "archive": "tar.gz",
           "exe": "flare/flare",
-          "size": 20693765,
-          "exe_sha256": "2628cc7e77837033da5b43762c8bf6ed745614519918e04fc84764cb1c5b8091"
+          "size": 20745599,
+          "exe_sha256": "35f4dcf5c4c31272fbedf9aebcb7b319a38afae96643887e42d68137037bda2d"
         },
         {
           "os": "linux",
           "arch": "aarch64",
-          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.10/flare-linux-arm64.tgz",
-          "sha256": "704ead6ca5e9e33735ef719d13d2375a9559178a918745dd23faab7bdc7b4a0b",
+          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.11/flare-linux-arm64.tgz",
+          "sha256": "5aa3fb7c3846cd5a2a4089272b6e801f4279c750ed7ed1952f58391542b0943e",
           "archive": "tar.gz",
           "exe": "flare/flare",
-          "size": 19169379,
-          "exe_sha256": "72e8869dd770b3c4b086e89a937676b0e38b135ab3686b90b833c1d3fcb9a556"
+          "size": 19285514,
+          "exe_sha256": "9b33e6f245fbb3c82899fae957c2826cccf5c8deead7425a22f93c4728e1b358"
         },
         {
           "os": "windows",
           "arch": "x86_64",
-          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.10/flare-windows-amd64.zip",
-          "sha256": "fd41d3a9942edbd5b52ce7dc7cbd8541082ee890956c89a094a9c02f3db1ee19",
+          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.11/flare-windows-amd64.zip",
+          "sha256": "a35d4300d597718ebf6eb1ee733c2bb977da084dae44937e1884431e373cc62c",
           "archive": "zip",
           "exe": "flare/flare.exe",
-          "size": 57041028,
-          "exe_sha256": "b784becd1ef75aea25eb28ae167a2c26c67fb47ce37d43ef0b06dd09ab530874"
+          "size": 57249335,
+          "exe_sha256": "bff898eea5fe77fcd7d6f3b3692c2033798af179a6f3af2e50c78a5fce264e0f"
         },
         {
           "os": "windows",
           "arch": "aarch64",
-          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.10/flare-windows-arm64.zip",
-          "sha256": "e29626a02615daf5f1f3c9671f74ea35763055368037c5e2541dd29bd9495976",
+          "url": "https://github.com/NVIDIA/hyperflare-inference/releases/download/v0.7.11/flare-windows-arm64.zip",
+          "sha256": "5e9e3bc74ff6b31621b55196f80aeaf66e3e95e02f8343371cd226ca96f2c9f3",
           "archive": "zip",
           "exe": "flare/flare.exe",
-          "size": 53755933,
-          "exe_sha256": "6fd74bfb4e18b63572fcd64029d3c0b209757ab38a6aa0a43bf24aa0be10e5d8"
+          "size": 53982113,
+          "exe_sha256": "42b3cf2e1a530b22a1485652767bb7fb4d8c53114b4b8e01f1450793c80fc9b0"
         }
       ]
     }
@@ -116,7 +116,7 @@
         "path": "/health",
         "timeout_s": 120
       },
-      "notes": "HyperFlare (flare 0.7.10). Runs prepared model cores.",
+      "notes": "HyperFlare (flare 0.7.11). Runs prepared model cores.",
       "concurrency_args": [
         "--max-concurrency",
         "{value}"
@@ -134,7 +134,7 @@
         {
           "id": "hyperflare-gb202-tp1",
           "engine": "hyperflare",
-          "package_min_version": "0.7.10",
+          "package_min_version": "0.7.11",
           "requires": {
             "os": [
               "linux",
@@ -163,7 +163,7 @@
         {
           "id": "hyperflare-gb10",
           "engine": "hyperflare",
-          "package_min_version": "0.7.10",
+          "package_min_version": "0.7.11",
           "requires": {
             "os": [
               "linux",
@@ -201,7 +201,7 @@
         {
           "id": "hyperflare-gb300",
           "engine": "hyperflare",
-          "package_min_version": "0.7.10",
+          "package_min_version": "0.7.11",
           "requires": {
             "os": [
               "linux",
@@ -224,7 +224,7 @@
             "--dangerously-accept-publisher",
             "nvidia"
           ],
-          "notes": "Single GB300 (TP=1), Grace NVLink-C2C host memory, 462.33 GiB package (243.10 GiB device, 203.74 GiB mapped host per the core's README). Needs flare with Execution ABI 6 and persistent_workers. Windows is offered at the catalog owner's request but is untested with flare 0.7.10: the core's README documents Linux ARM64 only, and on Windows ARM64 (DGX Station, GB300 in MCDM mode, flare 0.7.4) flare stopped at 'Allocate model memory' with cuMemCreate(host) CUDA_ERROR_OUT_OF_MEMORY (--embedding-table-storage ram) or CUDA_ERROR_INVALID_VALUE (disk).",
+          "notes": "Single GB300 (TP=1), Grace NVLink-C2C host memory, 462.33 GiB package (243.10 GiB device, 203.74 GiB mapped host per the core's README). Needs flare with Execution ABI 6 and persistent_workers. Windows is offered at the catalog owner's request but is untested with flare 0.7.11: the core's README documents Linux ARM64 only, and on Windows ARM64 (DGX Station, GB300 in MCDM mode, flare 0.7.4) flare stopped at 'Allocate model memory' with cuMemCreate(host) CUDA_ERROR_OUT_OF_MEMORY (--embedding-table-storage ram) or CUDA_ERROR_INVALID_VALUE (disk).",
           "checkpoint": "deepseek-v4.1-flash/hyperflare-gb300"
         }
       ]
@@ -239,7 +239,7 @@
         {
           "id": "hyperflare-gb300",
           "engine": "hyperflare",
-          "package_min_version": "0.7.10",
+          "package_min_version": "0.7.11",
           "requires": {
             "os": [
               "linux",
@@ -262,7 +262,7 @@
             "--dangerously-accept-publisher",
             "nvidia"
           ],
-          "notes": "Single GB300 (TP=1), 552.19 GiB package. The core's README: about 207 GiB of expert weights in HBM and 316.63 GiB mapped from Grace host RAM; the vram_mb_min and ram_mb_min floors are estimates from that, not measured. Windows is offered at the catalog owner's request but is untested: the README documents Linux ARM64 only, and the core was benchmarked on a flare build (hyperflare-inference#710) that may be newer than 0.7.10. The README run also uses --mtp-adaptive-verification-alpha 0.4 and --prefix-cache-memory 64G, which this recipe does not set.",
+          "notes": "Single GB300 (TP=1), 552.19 GiB package. The core's README: about 207 GiB of expert weights in HBM and 316.63 GiB mapped from Grace host RAM; the vram_mb_min and ram_mb_min floors are estimates from that, not measured. Windows is offered at the catalog owner's request but is untested: the README documents Linux ARM64 only, and the core was benchmarked on a flare build (hyperflare-inference#710, closed without merging) that may differ from 0.7.11. The README run also uses --mtp-adaptive-verification-alpha 0.4 and --prefix-cache-memory 64G, which this recipe does not set.",
           "checkpoint": "amazon-ergo/hyperflare-gb300"
         }
       ]
@@ -271,16 +271,16 @@
   "checkpoints": {
     "qwen4-35b-a3b/hyperflare-gb202-tp1": {
       "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
-      "revision": "e3026ce1997c90001f291f1674bd84cec88476e3",
+      "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d",
       "track": "gb202-beta",
       "files": 82,
-      "bytes": 93968261581,
-      "manifest_sha256": "29badff80faebb02551fbd0d0ef8a89821d03496b567a59e82886f21cd628e45",
+      "bytes": 93968260806,
+      "manifest_sha256": "6967491febafd9b206ea208ce49defc9b749e499a0600214edfaf8f24f390cb8",
       "required": [
         {
           "path": "model.safetensors",
           "size": 22945386,
-          "sha256": "86deb4f330bcd0c53ca176a243da733dab44b7eb8c822083b68132f02607c1c5"
+          "sha256": "77b3c7e1f3754217ab1ef4c87f000b5408c866e453dc0970f5666642c4c80299"
         },
         {
           "path": "publisher.json",
@@ -309,7 +309,7 @@
           "size": 465,
           "sha256": "908f3fffa361d25fd6fc7fe3f9a6045148836a0b10df0a4ebc1226afe9b9ca8f",
           "repo": "nvidia/Qwen4-35B-A3B-FP4-Local",
-          "revision": "e3026ce1997c90001f291f1674bd84cec88476e3"
+          "revision": "da7b8064d33171cf1f5b274b5172f35cd9bb394d"
         }
       ]
     },

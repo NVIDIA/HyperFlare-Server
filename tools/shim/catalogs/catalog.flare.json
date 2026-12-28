@@ -241,15 +241,17 @@
               ],
               "integrated": true
             },
-            "vram_mb_min": 26000
+            "vram_mb_min": 32000
           },
           "args": [
+            "--memory-limit",
+            "28G",
             "--dangerously-approve-key",
             "52e4c188fa5bb630f1b78711d416b7ea2ad91fdbc8f6f10abf873682e2e58fa6",
             "--dangerously-accept-publisher",
             "nvidia"
           ],
-          "notes": "Run on a 128 GB GB10 system (Windows ARM64, flare 0.7.11, 2026-12-27, concurrency 2): 23.7 GiB model memory, 24.15 GiB loaded plus a 1.3 GiB KV cache; text and image requests answered. The 26,000 MB floor is set from that run.",
+          "notes": "Passes --memory-limit 28G: on Windows, flare otherwise uses at most 50% of a GB10 system's unified memory (22.79 GiB on a 64 GB RTX Spark), and this core needs 24.00 GiB with no smaller deployment to fall back to, so it failed to load there ('memory limit is 24474482688 bytes, but loaded model resources require 25769811968 bytes'). With 28G flare loads 24.15 GiB and a 3.7 GiB KV cache (925,696 tokens); measured on a 128 GB GB10 system, Windows ARM64, flare 0.7.11, where a 22G limit reproduced the error. The 32,000 MB floor admits 64 GB and 128 GB systems; 32 GB systems cannot fit the core and a cache.",
           "checkpoint": "nemotron-3.6-bolt-74b-a12b/hyperflare-gb10"
         }
       ]

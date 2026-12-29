@@ -127,7 +127,8 @@
     {
       "name": "qwen4-35b-a3b",
       "modalities": [
-        "text"
+        "text",
+        "image"
       ],
       "source_url": "https://huggingface.co/nvidia/Qwen4-35B-A3B-FP4-Local",
       "recipes": [

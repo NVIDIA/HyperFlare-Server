@@ -1,0 +1,50 @@
+name: Sign release artifacts
+
+# Signs the Linux packages attached to a release with keyless Sigstore (GitHub Actions OIDC).
+# The signer identity is this repository + this workflow file + the release tag, so keep the file name stable.
+# Windows files are not handled here: they are Authenticode-signed before they are uploaded.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  sign-linux-packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      id-token: write   # Sigstore keyless signing
+      contents: write   # upload the .sigstore.json bundles to the release
+    steps:
+      - name: Download the Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern 'hyperflare-server-linux-*.tar.gz' --pattern 'hyperflare-server-linux-*.tar.gz.sha256'
+          ls -l dist
+          test -n "$(ls dist/*.tar.gz 2>/dev/null)" || { echo "::error::no Linux packages on release $TAG"; exit 1; }
+
+      # Never sign a file that does not match the checksum published next to it
+      - name: Check the published checksums
+        working-directory: dist
+        run: sha256sum -c ./*.sha256
+
+      # Signs, then verifies against the exact signer identity: this repository, this workflow file and this tag
+      - name: Sign with Sigstore and upload the bundles
+        uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0
+        with:
+          inputs: dist/*.tar.gz
+          release-signing-artifacts: true
+          verify: true
+          verify-cert-identity: https://github.com/${{ github.repository }}/.github/workflows/sign-release.yml@${{ github.ref }}
+          verify-oidc-issuer: https://token.actions.githubusercontent.com
+
+      - name: Check the bundles exist
+        run: |
+          for f in dist/*.tar.gz; do test -s "$f.sigstore.json" || { echo "::error::missing bundle for $f"; exit 1; }; done
+          ls -l dist
